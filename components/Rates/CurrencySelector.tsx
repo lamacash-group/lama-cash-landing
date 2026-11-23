@@ -4,7 +4,7 @@ import {useState, useEffect} from "react";
 import {Dialog, DialogContent, DialogHeader} from "@/components/ui/dialog";
 import {Drawer, DrawerContent, DrawerHeader, DrawerTitle} from "@/components/ui/drawer";
 import {ChevronLeft} from "lucide-react";
-import {currencies, Currency} from "@/lib/data/calculator-mocks";
+import {currencies as fallbackCurrencies, Currency} from "@/lib/data/calculator-mocks";
 import Image from "next/image";
 
 interface CurrencySelectorProps {
@@ -12,11 +12,12 @@ interface CurrencySelectorProps {
     onOpenChange: (open: boolean) => void;
     selectedCurrency: Currency | null;
     onSelect: (currency: Currency) => void;
+    currencies?: Currency[];
 }
 
 const categories = ["Всі", "Валюта", "Банки", "Платіжні системи", "Інші сервіси"];
 
-export function CurrencySelector({isOpen, onOpenChange, selectedCurrency, onSelect}: CurrencySelectorProps) {
+export function CurrencySelector({isOpen, onOpenChange, selectedCurrency, onSelect, currencies = fallbackCurrencies}: CurrencySelectorProps) {
     const [activeCategory, setActiveCategory] = useState("Всі");
     const [isDesktop, setIsDesktop] = useState(false);
 

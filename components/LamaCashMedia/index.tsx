@@ -4,13 +4,14 @@ import {Button} from "@/components/ui/button";
 import {getTranslations} from "next-intl/server";
 import {SkeletonImage} from "@/components/SkeletonImage";
 import {Link} from "@/app/i18n/navigation";
+import {getEnv} from "@/lib/config/env";
 
 const formatNumber = (num: number) => {
     return new Intl.NumberFormat('ru-RU').format(num);
 };
 
 const RAPIDAPI_KEY = process.env.NEXT_PUBLIC_RAPID_API || '';
-const TELEGRAM_BOT_TOKEN = process.env.NEXT_PUBLIC_TELEGRAM_BOT_TAKEN || '';
+const TELEGRAM_BOT_TOKEN = getEnv().TELEGRAM_BOT_TOKEN || '';
 
 async function fetchSocialStats() {
 

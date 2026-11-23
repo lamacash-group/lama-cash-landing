@@ -17,7 +17,7 @@
 # 3. Routing & Architecture
 - Directory: Root (no `src/` directory used).
 - Public App: Located under `app/[locale]/`.
-- Admin Panel: Located under `src/app/(dashboard)/admin/` (uses Route Groups to bypass public layout and i18n if needed, or structured alongside it).
+- Admin Panel: Located under `app/(dashboard)/admin/` (uses Route Groups to bypass public layout and i18n).
 - i18n Strategy: Default locale is 'uk' (no URL prefix, e.g., `/`). Other locales ('ru', 'en') use prefixes (e.g., `/ru/about`). Managed via `next-intl/middleware` with `localePrefix: 'as-needed'`.
 
 # 4. Styling Guidelines

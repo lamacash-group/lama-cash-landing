@@ -1,0 +1,118 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { claimRequest, completeRequest, overrideHighRisk, rejectRequest, recheckAml, updateRequestNotes } from "@/actions/admin/requests";
+
+type RequestDetails = {
+  id: string;
+  status: "NEW" | "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+  giveAmount: string;
+  giveCurrency: string;
+  getAmount: string;
+  getCurrency: string;
+  telegramUsername: string;
+  phone: string | null;
+  email: string | null;
+  walletAddress: string | null;
+  walletAsset: string | null;
+  walletNetwork: string | null;
+  comment: string | null;
+  managerNotes: string | null;
+  amlStatus: string;
+  amlRiskPercent: string | null;
+  amlProvider: string | null;
+  assignedTo: { name: string; email: string } | null;
+  founderOverrideBy: { name: string } | null;
+  founderOverrideReason: string | null;
+  threshold: number;
+  attentionReasons: unknown;
+  requiresAttention: boolean;
+  amlChecks: Array<{ id: string; provider: string; status: string; riskPercent: string | null; createdAt: Date; checkedBy: { name: string } | null; errorCode: string | null }>;
+  rateSnapshot: unknown;
+};
+
+export function RequestDetailForm({ request, isFounder }: { request: RequestDetails; isFounder: boolean }) {
+  const router = useRouter();
+  const [walletAddress, setWalletAddress] = useState(request.walletAddress ?? "");
+  const [walletAsset, setWalletAsset] = useState(request.walletAsset ?? "");
+  const [walletNetwork, setWalletNetwork] = useState(request.walletNetwork ?? "");
+  const [comment, setComment] = useState(request.comment ?? "");
+  const [managerNotes, setManagerNotes] = useState(request.managerNotes ?? "");
+  const [reason, setReason] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  async function run(label: string, operation: () => Promise<unknown>) {
+    setBusy(label);
+    setMessage(null);
+    try {
+      await operation();
+      setMessage("Сохранено");
+      router.refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Операция не выполнена");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const locked = request.status === "COMPLETED" || request.status === "REJECTED";
+  const highRisk = request.amlRiskPercent != null && Number(request.amlRiskPercent) > request.threshold;
+  const attentionText = Array.isArray(request.attentionReasons)
+    ? request.attentionReasons.map(String).join(", ")
+    : "проверьте данные";
+  const rateSnapshot = request.rateSnapshot && typeof request.rateSnapshot === "object" ? request.rateSnapshot as { feePercent?: number; feeSources?: string[]; feeRuleIds?: string[] } : {};
+
+  return <div className="space-y-6">
+    {message && <div role="status" className="rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-3 text-sm text-neutral-200">{message}</div>}
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Info label="Telegram" value={request.telegramUsername} />
+      <Info label="Телефон" value={request.phone ?? "—"} />
+      <Info label="Email" value={request.email ?? "—"} />
+      <Info label="Назначен" value={request.assignedTo ? `${request.assignedTo.name} (${request.assignedTo.email})` : "Не назначен"} />
+      <Info label="Комиссия на момент заявки" value={`${Number(rateSnapshot.feePercent ?? 0).toFixed(2)}% · ${(rateSnapshot.feeSources ?? []).join(" + ") || "DEFAULT"}`} />
+    </div>
+
+    <section className="rounded-xl border border-neutral-800 bg-neutral-950/50 p-4">
+      <h2 className="mb-4 flex items-center gap-2 font-semibold text-white"><ShieldCheck className="h-4 w-4 text-cyan-300" />Кошелёк и AML</h2>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Field label="Адрес кошелька" value={walletAddress} onChange={setWalletAddress} className="md:col-span-3" />
+        <Field label="Актив" value={walletAsset} onChange={setWalletAsset} placeholder="USDT" />
+        <Field label="Сеть" value={walletNetwork} onChange={setWalletNetwork} placeholder="TRC20" />
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button disabled={Boolean(busy) || locked} onClick={() => run("save", () => updateRequestNotes(request.id, { walletAddress, walletAsset, walletNetwork, comment, managerNotes }))}>{busy === "save" && <Loader2 className="animate-spin" />}Сохранить данные</Button>
+        <Button variant="outline" disabled={Boolean(busy) || locked || !walletAddress.trim()} onClick={() => run("aml", () => recheckAml(request.id))}>{busy === "aml" && <Loader2 className="animate-spin" />} {request.amlStatus === "NOT_CHECKED" ? "Проверить AML" : "Проверить ещё раз"}</Button>
+        <span className={`rounded-full border px-3 py-1 text-xs ${request.amlStatus === "HIGH_RISK" || request.amlStatus === "ERROR" ? "border-red-500/40 text-red-300" : request.amlStatus === "REVIEW" ? "border-amber-500/40 text-amber-300" : "border-emerald-500/40 text-emerald-300"}`}>{request.amlStatus}{request.amlRiskPercent ? ` · ${request.amlRiskPercent}%` : ""}{request.amlProvider === "mock" ? " · Demo AML" : ""}</span>
+      </div>
+    </section>
+
+    <section className="rounded-xl border border-neutral-800 bg-neutral-950/50 p-4">
+      <h2 className="mb-4 font-semibold text-white">Комментарий и заметки менеджера</h2>
+      <div className="grid gap-4 md:grid-cols-2">
+        <TextArea label="Комментарий клиента" value={comment} onChange={setComment} />
+        <TextArea label="Внутренние заметки" value={managerNotes} onChange={setManagerNotes} />
+      </div>
+    </section>
+
+    {request.requiresAttention && <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>Требует внимания: {attentionText}</span></div>}
+
+    <section className="flex flex-wrap gap-3 rounded-xl border border-neutral-800 bg-neutral-950/50 p-4">
+      {request.status === "NEW" && <Button disabled={Boolean(busy)} onClick={() => run("claim", () => claimRequest(request.id))}>{busy === "claim" && <Loader2 className="animate-spin" />}Взять в работу</Button>}
+      {request.status !== "COMPLETED" && request.status !== "REJECTED" && <Button disabled={Boolean(busy) || highRisk && !request.founderOverrideBy} onClick={() => run("complete", () => completeRequest(request.id))}>{busy === "complete" && <Loader2 className="animate-spin" />}Выполнена</Button>}
+      {isFounder && highRisk && !request.founderOverrideBy && <Button variant="outline" disabled={Boolean(busy) || reason.trim().length < 3} onClick={() => run("override", () => overrideHighRisk(request.id, reason))}>{busy === "override" && <Loader2 className="animate-spin" />}Разрешить высокий риск</Button>}
+      {request.status !== "COMPLETED" && request.status !== "REJECTED" && <div className="flex min-w-[280px] flex-1 gap-2"><Input value={reason} onChange={(event) => setReason(event.target.value)} placeholder={isFounder && highRisk ? "Причина override / отклонения" : "Причина отклонения"} /><Button variant="destructive" disabled={Boolean(busy) || reason.trim().length < 3} onClick={() => run("reject", () => rejectRequest(request.id, reason))}>Отклонить</Button></div>}
+    </section>
+
+    {request.amlChecks.length > 0 && <section><h2 className="mb-3 font-semibold text-white">История AML</h2><div className="space-y-2">{request.amlChecks.map((check) => <div key={check.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-800 px-3 py-2 text-xs text-neutral-400"><span>{check.provider} · {check.status}{check.riskPercent ? ` · ${check.riskPercent}%` : ""}</span><span>{check.checkedBy?.name ?? "system"} · {new Intl.DateTimeFormat("uk-UA", { dateStyle: "short", timeStyle: "short" }).format(new Date(check.createdAt))}</span></div>)}</div></section>}
+    {request.founderOverrideBy && <p className="flex items-center gap-2 text-sm text-emerald-300"><CheckCircle2 className="h-4 w-4" />Founder override: {request.founderOverrideBy.name} — {request.founderOverrideReason}</p>}
+  </div>;
+}
+
+function Info({ label, value }: { label: string; value: string }) { return <div><div className="text-xs uppercase tracking-wide text-neutral-500">{label}</div><div className="mt-1 text-sm text-neutral-200">{value}</div></div>; }
+function Field({ label, value, onChange, placeholder, className = "" }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; className?: string }) { return <label className={`text-sm text-neutral-300 ${className}`}>{label}<Input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="mt-2 border-neutral-700 bg-neutral-900 text-white" /></label>; }
+function TextArea({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) { return <label className="text-sm text-neutral-300">{label}<textarea value={value} onChange={(event) => onChange(event.target.value)} rows={5} className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" /></label>; }

@@ -1,0 +1,232 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  MANAGER
+  FOUNDER
+}
+
+enum RequestStatus {
+  NEW
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+}
+
+enum AmlStatus {
+  NOT_CHECKED
+  PENDING
+  CLEAR
+  REVIEW
+  HIGH_RISK
+  ERROR
+}
+
+enum CommissionSide {
+  GIVE
+  GET
+}
+
+model User {
+  id                   String             @id @default(cuid())
+  email                String             @unique
+  name                 String
+  passwordHash         String             @map("password_hash")
+  role                 UserRole           @default(MANAGER)
+  isActive             Boolean            @default(true) @map("is_active")
+  sessionVersion       Int                @default(0) @map("session_version")
+  lastLoginAt          DateTime?          @map("last_login_at")
+  blockedAt            DateTime?          @map("blocked_at")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  assignedRequests     ExchangeRequest[]  @relation("AssignedRequests")
+  overrides            ExchangeRequest[]  @relation("FounderOverrides")
+  amlChecks            AmlCheck[]         @relation("AmlCheckActors")
+  auditLogs            AuditLog[]         @relation("AuditActors")
+  updatedSettings      SystemSetting[]   @relation("SettingActors")
+  commissionRules      CommissionRule[]  @relation("CommissionRuleActors")
+  updatedCommissionRules CommissionRule[] @relation("CommissionRuleUpdaters")
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model CalculatorCurrency {
+  id             String           @id @default(cuid())
+  ticker         String           @unique
+  name           String
+  category       String
+  iconPlaceholderColor String     @map("icon_placeholder_color")
+  iconPath       String?          @map("icon_path")
+  isActive       Boolean          @default(true) @map("is_active")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  giveRules      CommissionRule[] @relation("CommissionGiveCurrency")
+  getRules       CommissionRule[] @relation("CommissionGetCurrency")
+  currencyRules  CommissionRule[] @relation("CommissionRuleCurrency")
+
+  @@index([isActive, ticker])
+  @@map("calculator_currencies")
+}
+
+model CalculatorCountry {
+  id        String             @id @default(cuid())
+  slug      String             @unique
+  name      String             @unique
+  category  String
+  iconPlaceholderColor String  @map("icon_placeholder_color")
+  iconPath  String?            @map("icon_path")
+  isActive  Boolean            @default(true) @map("is_active")
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+  cities    CalculatorCity[]
+  rules     CommissionRule[]
+
+  @@index([isActive, name])
+  @@map("calculator_countries")
+}
+
+model CalculatorCity {
+  id        String             @id @default(cuid())
+  slug      String             @unique
+  name      String
+  countryId String             @map("country_id")
+  isActive  Boolean            @default(true) @map("is_active")
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+  country   CalculatorCountry  @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  rules     CommissionRule[]
+
+  @@unique([countryId, name])
+  @@index([countryId, isActive, name])
+  @@map("calculator_cities")
+}
+
+model CommissionRule {
+  id               String             @id @default(cuid())
+  scopeKey         String             @unique @map("scope_key")
+  currencyId       String             @map("currency_id")
+  countryId        String?            @map("country_id")
+  cityId           String?            @map("city_id")
+  side             CommissionSide
+  giveCurrencyId   String?            @map("give_currency_id")
+  getCurrencyId    String?            @map("get_currency_id")
+  feePercent       Decimal            @map("fee_percent") @db.Decimal(7, 2)
+  isActive         Boolean            @default(true) @map("is_active")
+  createdById      String?            @map("created_by_id")
+  updatedById      String?            @map("updated_by_id")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  currency         CalculatorCurrency @relation("CommissionRuleCurrency", fields: [currencyId], references: [id], onDelete: Restrict)
+  country          CalculatorCountry? @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  city             CalculatorCity?    @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  giveCurrency     CalculatorCurrency? @relation("CommissionGiveCurrency", fields: [giveCurrencyId], references: [id], onDelete: Restrict)
+  getCurrency      CalculatorCurrency? @relation("CommissionGetCurrency", fields: [getCurrencyId], references: [id], onDelete: Restrict)
+  createdBy        User?              @relation("CommissionRuleActors", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy        User?              @relation("CommissionRuleUpdaters", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([isActive, currencyId, side])
+  @@index([countryId, cityId, isActive])
+  @@map("commission_rules")
+}
+
+model ExchangeRequest {
+  id                    String             @id @default(cuid())
+  createdAt             DateTime           @default(now()) @map("created_at")
+  updatedAt             DateTime           @updatedAt @map("updated_at")
+  status                RequestStatus      @default(NEW)
+  giveAmount            Decimal            @map("give_amount") @db.Decimal(30, 12)
+  giveCurrency          String             @map("give_currency")
+  getAmount             Decimal            @map("get_amount") @db.Decimal(30, 12)
+  getCurrency           String             @map("get_currency")
+  locationCountry       String?            @map("location_country")
+  locationCity          String?            @map("location_city")
+  rateValue             Decimal            @map("rate_value") @db.Decimal(30, 12)
+  rateSnapshot          Json               @map("rate_snapshot")
+  rateCapturedAt        DateTime           @map("rate_captured_at")
+  telegramUsername      String             @map("telegram_username")
+  phone                 String?
+  email                 String?
+  idempotencyKey        String?            @unique @map("idempotency_key")
+  walletAddress         String?            @map("wallet_address")
+  walletAsset           String?            @map("wallet_asset")
+  walletNetwork         String?            @map("wallet_network")
+  comment               String?
+  managerNotes          String?            @map("manager_notes")
+  amlStatus             AmlStatus          @default(NOT_CHECKED) @map("aml_status")
+  amlRiskPercent        Decimal?           @map("aml_risk_percent") @db.Decimal(7, 4)
+  amlProvider           String?            @map("aml_provider")
+  amlCheckedAt          DateTime?          @map("aml_checked_at")
+  assignedToId          String?            @map("assigned_to_id")
+  requiresAttention     Boolean            @default(false) @map("requires_attention")
+  attentionReasons      Json               @default("[]") @map("attention_reasons")
+  rejectionReason       String?            @map("rejection_reason")
+  founderOverrideById   String?            @map("founder_override_by_id")
+  founderOverrideAt     DateTime?          @map("founder_override_at")
+  founderOverrideReason String?            @map("founder_override_reason")
+  assignedTo            User?              @relation("AssignedRequests", fields: [assignedToId], references: [id])
+  founderOverrideBy     User?              @relation("FounderOverrides", fields: [founderOverrideById], references: [id])
+  amlChecks             AmlCheck[]
+
+  @@index([status, createdAt])
+  @@index([requiresAttention, createdAt])
+  @@index([assignedToId, status])
+  @@map("exchange_requests")
+}
+
+model SystemSetting {
+  key         String   @id
+  value       Json
+  updatedById String   @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedBy   User     @relation("SettingActors", fields: [updatedById], references: [id])
+
+  @@map("system_settings")
+}
+
+model AmlCheck {
+  id                String        @id @default(cuid())
+  requestId         String        @map("request_id")
+  provider          String
+  status            AmlStatus
+  riskPercent       Decimal?      @map("risk_percent") @db.Decimal(7, 4)
+  walletAddress     String?       @map("wallet_address")
+  asset             String?
+  network           String?
+  providerReference String?       @map("provider_reference")
+  rawResult         Json?         @map("raw_result")
+  errorCode         String?       @map("error_code")
+  checkedById       String?       @map("checked_by_id")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  request           ExchangeRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  checkedBy         User?         @relation("AmlCheckActors", fields: [checkedById], references: [id])
+
+  @@index([requestId, createdAt])
+  @@map("aml_checks")
+}
+
+model AuditLog {
+  id           String          @id @default(cuid())
+  actorUserId  String?         @map("actor_user_id")
+  action       String
+  entityType   String          @map("entity_type")
+  entityId     String?         @map("entity_id")
+  before       Json?
+  after        Json?
+  metadata     Json?
+  ipHash       String?         @map("ip_hash")
+  userAgent    String?         @map("user_agent")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  actor        User?           @relation("AuditActors", fields: [actorUserId], references: [id])
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("audit_logs")
+}

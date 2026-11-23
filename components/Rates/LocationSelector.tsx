@@ -4,7 +4,7 @@ import {useState, useEffect} from "react";
 import {Dialog, DialogContent, DialogHeader} from "@/components/ui/dialog";
 import {Drawer, DrawerContent, DrawerHeader, DrawerTitle} from "@/components/ui/drawer";
 import {ChevronLeft} from "lucide-react";
-import {locations, Location} from "@/lib/data/calculator-mocks";
+import {locations as fallbackLocations, Location} from "@/lib/data/calculator-mocks";
 import Image from "next/image";
 
 interface LocationSelectorProps {
@@ -12,11 +12,12 @@ interface LocationSelectorProps {
     onOpenChange: (open: boolean) => void;
     selectedLocation: Location | null;
     onSelect: (location: Location) => void;
+    locations?: Location[];
 }
 
 const categories = ["Всі", "Україна", "Країни ЄС", "США", "Азія"];
 
-export function LocationSelector({isOpen, onOpenChange, selectedLocation, onSelect}: LocationSelectorProps) {
+export function LocationSelector({isOpen, onOpenChange, selectedLocation, onSelect, locations = fallbackLocations}: LocationSelectorProps) {
     const [activeCategory, setActiveCategory] = useState("Всі");
     const [isDesktop, setIsDesktop] = useState(false);
 

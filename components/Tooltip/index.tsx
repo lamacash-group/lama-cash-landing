@@ -28,7 +28,7 @@ export const UniqTooltip = ({trigger, children, triggerClass}: Props) => {
                     onTouchStart={() => setOpen(true)}
                     onKeyDown={(e) => {
                         e.preventDefault();
-                        e.key === 'Enter' && setOpen(!open);
+                        if (e.key === 'Enter') setOpen(!open);
                     }}
                 >
                     {trigger || <Info className="w-4 h-4 max-sm:w-2.5 max-sm:h-2.5" onClick={()=>setOpen(false)} />}
