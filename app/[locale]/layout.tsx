@@ -9,6 +9,8 @@ import {notFound} from "next/navigation";
 import {MicrosoftClarity} from "@/components/Clarity";
 import {GoogleTagManager} from "@next/third-parties/google";
 import Script from "next/script";
+import {Suspense} from "react";
+import {ReferralTracker} from "@/components/ReferralTracker";
 import "../globals.css";
 import {Rubik} from "next/font/google";
 import localFont from "next/font/local";
@@ -128,6 +130,7 @@ export default async function LocaleLayout({
         <html
             lang={locale}
             className={`${rubikMono.variable} ${getVoip.variable} h-full antialiased`}
+            suppressHydrationWarning
         >
         <body className="min-h-full flex flex-col font-rubik bg-[rgba(230,230,230,1)]">
         <script
@@ -139,6 +142,9 @@ export default async function LocaleLayout({
             dangerouslySetInnerHTML={{__html: JSON.stringify(websiteSchema)}}
         />
         <Provider locale={locale} messages={messages}>
+            <Suspense fallback={null}>
+                <ReferralTracker />
+            </Suspense>
             <div className="flex flex-col w-full overflow-x-clip min-h-screen">
                 {children}
                 <Footer/>

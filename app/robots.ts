@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
         rules: {
             userAgent: '*',
             allow: '/',
-            disallow: '/studio/',
+            disallow: ['/studio/', '/admin', '/partner'],
         },
         sitemap: 'https://lama-cash.com/sitemap.xml',
     };

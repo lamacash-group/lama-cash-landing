@@ -15,12 +15,20 @@ const providers: Provider[] = [
     credentials: {
       email: { label: "Email", type: "email" },
       password: { label: "Password", type: "password" },
+      portal: { label: "Portal", type: "text" },
     },
     authorize: async (credentials) => {
       if (typeof credentials?.email !== "string" || typeof credentials?.password !== "string") return null;
+      // Порталы изолированы: в /admin входят только MANAGER/FOUNDER, в /partner — только PARTNER.
+      const portal = credentials.portal === "partner" ? "partner" : "admin";
       const email = normalizeEmail(credentials.email);
-      const user = await db.user.findUnique({ where: { email } });
+      const user = await db.user.findUnique({
+        where: { email },
+        include: { partner: { select: { isActive: true } } },
+      });
       if (!user?.isActive || !(await verifyPassword(credentials.password, user.passwordHash))) return null;
+      if (portal === "admin" && user.role === "PARTNER") return null;
+      if (portal === "partner" && (user.role !== "PARTNER" || !user.partner?.isActive)) return null;
       await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
       return {
         id: user.id,
@@ -38,6 +46,7 @@ if (env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET) {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
   session: {
     strategy: "jwt",
     maxAge: env.CRM_SESSION_MAX_AGE_SECONDS ?? 8 * 60 * 60,

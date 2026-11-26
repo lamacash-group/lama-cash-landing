@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   calculateExchangeWithFee,
-  resolveCommissionRule,
   roundExchangeAmount,
+  getBaseCategoryForPair,
   type CommissionRuleSnapshot,
 } from "@/lib/rates/fee-calculator";
 
@@ -70,83 +70,36 @@ const testRules: CommissionRuleSnapshot[] = [
   },
 ];
 
-test("resolveCommissionRule follows hierarchy: city pair -> city -> country -> currency -> default", () => {
-  const cityPair = resolveCommissionRule(testRules, {
-    side: "GIVE",
-    currencyId: "USDT",
-    countryId: "country-ukraine",
-    cityId: "city-kyiv",
-    giveCurrencyId: "USDT",
+// --- ТЕСТЫ 4 БАЗОВЫХ КАТЕГОРИЙ ---
+test("4 base categories are resolved correctly based on asset types", () => {
+  assert.equal(getBaseCategoryForPair("CRYPTO", "CASH"), "CRYPTO_TO_CASH");
+  assert.equal(getBaseCategoryForPair("CASH", "CRYPTO"), "CASH_TO_CRYPTO");
+  assert.equal(getBaseCategoryForPair("CRYPTO", "PAYMENT"), "CRYPTO_PAYMENT");
+  assert.equal(getBaseCategoryForPair("PAYMENT", "CASH"), "CRYPTO_PAYMENT");
+  assert.equal(getBaseCategoryForPair("CRYPTO", "CRYPTO"), "CRYPTO_TO_CRYPTO");
+});
+
+test("fallback to base category when no rules exist (no 0% accidental fee)", () => {
+  // BTC (CRYPTO) -> USD (CASH) with no overrides uses CRYPTO_TO_CASH (1.5%)
+  const res = calculateExchangeWithFee({
+    amount: 1000,
+    giveCurrencyId: "BTC",
     getCurrencyId: "USD",
+    giveRateInUsd: 1,
+    getRateInUsd: 1,
+    rules: [],
+    giveAssetCategory: "CRYPTO",
+    getAssetCategory: "CASH",
   });
-  assert.equal(cityPair.source, "CITY_PAIR");
-  assert.equal(cityPair.feePercent, 0.8);
 
-  const cityCurrency = resolveCommissionRule(testRules, {
-    side: "GIVE",
-    currencyId: "USDT",
-    countryId: "country-ukraine",
-    cityId: "city-kyiv",
-    giveCurrencyId: "USDT",
-    getCurrencyId: "EUR",
-  });
-  assert.equal(cityCurrency.source, "CITY_CURRENCY");
-  assert.equal(cityCurrency.feePercent, 1.0);
-
-  const countryCurrency = resolveCommissionRule(testRules, {
-    side: "GIVE",
-    currencyId: "USDT",
-    countryId: "country-poland",
-    cityId: "city-krakow",
-    giveCurrencyId: "USDT",
-    getCurrencyId: "EUR",
-  });
-  assert.equal(countryCurrency.source, "COUNTRY_CURRENCY");
-  assert.equal(countryCurrency.feePercent, 2.0);
-
-  const currencyDefault = resolveCommissionRule(testRules, {
-    side: "GIVE",
-    currencyId: "USDT",
-    countryId: "country-germany",
-    cityId: "city-berlin",
-  });
-  assert.equal(currencyDefault.source, "CURRENCY");
-  assert.equal(currencyDefault.feePercent, 0.5);
-
-  const globalDefault = resolveCommissionRule(testRules, {
-    side: "GIVE",
-    currencyId: "BTC",
-    countryId: "country-ukraine",
-    cityId: "city-kyiv",
-  });
-  assert.equal(globalDefault.source, "DEFAULT");
-  assert.equal(globalDefault.feePercent, 0);
+  assert.equal(res.feePercent, 1.5);
+  assert.equal(res.getAmount, 985.0);
 });
 
-test("different cities have different commissions for the same currency", () => {
-  const kyiv = resolveCommissionRule(testRules, {
-    side: "GIVE",
-    currencyId: "USDT",
-    countryId: "country-ukraine",
-    cityId: "city-kyiv",
-    giveCurrencyId: "USDT",
-    getCurrencyId: "EUR",
-  });
-  const warsaw = resolveCommissionRule(testRules, {
-    side: "GIVE",
-    currencyId: "USDT",
-    countryId: "country-poland",
-    cityId: "city-warsaw",
-    giveCurrencyId: "USDT",
-    getCurrencyId: "EUR",
-  });
-  assert.equal(kyiv.feePercent, 1.0);
-  assert.equal(warsaw.feePercent, 2.5);
-  assert.notEqual(kyiv.feePercent, warsaw.feePercent);
-});
-
-test("calculateExchangeWithFee combines GIVE and GET side fees and rounds correctly", () => {
-  const result = calculateExchangeWithFee({
+// --- ТЕСТ ПРИОРИТЕТОВ ---
+test("exact pair rule takes absolute priority over currency overrides and categories", () => {
+  // For USDT -> USD in Kyiv there is an exact pair rule: 0.8%
+  const res = calculateExchangeWithFee({
     amount: 1000,
     giveCurrencyId: "USDT",
     getCurrencyId: "USD",
@@ -155,9 +108,94 @@ test("calculateExchangeWithFee combines GIVE and GET side fees and rounds correc
     countryId: "country-ukraine",
     cityId: "city-kyiv",
     rules: testRules,
+    giveAssetCategory: "CRYPTO",
+    getAssetCategory: "CASH",
   });
-  assert.equal(result.feePercent, 1.05);
-  assert.equal(result.getAmount, 989.5);
+
+  assert.equal(res.feePercent, 0.8);
+  assert.equal(res.getAmount, 992.0);
+  assert.equal(res.source, "PAIR_CITY");
+});
+
+test("currency override takes priority over base category (null vs 0% distinction)", () => {
+  // If rule has explicit 0%, it must apply 0%, not fall back to 1.5%
+  const zeroRule: CommissionRuleSnapshot = {
+    id: "zero-fee-rule",
+    currencyId: "USDT",
+    side: "GIVE",
+    feePercent: 0,
+    isActive: true,
+  };
+
+  const res = calculateExchangeWithFee({
+    amount: 1000,
+    giveCurrencyId: "USDT",
+    getCurrencyId: "EUR",
+    giveRateInUsd: 1,
+    getRateInUsd: 1,
+    rules: [zeroRule],
+    giveAssetCategory: "CRYPTO",
+    getAssetCategory: "CASH",
+  });
+
+  // Explicit 0% on GIVE override => 0% applied!
+  assert.equal(res.feePercent, 0);
+  assert.equal(res.getAmount, 1000.0);
+});
+
+test("negative fees are prevented/clamped to >= 0", () => {
+  const negativeRule: CommissionRuleSnapshot = {
+    id: "neg-rule",
+    currencyId: "USDT",
+    side: "GIVE",
+    feePercent: -5.0,
+    isActive: true,
+  };
+
+  const res = calculateExchangeWithFee({
+    amount: 1000,
+    giveCurrencyId: "USDT",
+    getCurrencyId: "USD",
+    giveRateInUsd: 1,
+    getRateInUsd: 1,
+    rules: [negativeRule],
+    giveAssetCategory: "CRYPTO",
+    getAssetCategory: "CASH",
+  });
+
+  assert.ok(res.feePercent >= 0);
+});
+
+test("different cities have different commissions for the same currency", () => {
+  const kyiv = calculateExchangeWithFee({
+    amount: 1000,
+    giveCurrencyId: "USDT",
+    getCurrencyId: "EUR",
+    giveRateInUsd: 1,
+    getRateInUsd: 1,
+    countryId: "country-ukraine",
+    cityId: "city-kyiv",
+    rules: testRules,
+    giveAssetCategory: "CRYPTO",
+    getAssetCategory: "CASH",
+  });
+
+  const warsaw = calculateExchangeWithFee({
+    amount: 1000,
+    giveCurrencyId: "USDT",
+    getCurrencyId: "EUR",
+    giveRateInUsd: 1,
+    getRateInUsd: 1,
+    countryId: "country-poland",
+    cityId: "city-warsaw",
+    rules: testRules,
+    giveAssetCategory: "CRYPTO",
+    getAssetCategory: "CASH",
+  });
+
+  assert.equal(kyiv.feePercent, 1.0);
+  assert.equal(warsaw.feePercent, 2.5);
+  assert.notEqual(kyiv.feePercent, warsaw.feePercent);
 });
 
 test("roundExchangeAmount uses 2 decimals for >=100 and 4 decimals for <100", () => {
