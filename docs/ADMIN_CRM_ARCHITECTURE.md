@@ -155,7 +155,7 @@ app/[locale]/(pages)/rates/page.tsx
 
 SEO `/rates` содержит `generateMetadata`, canonical и hreflang. При реализации нельзя ломать этот контракт. Новые поля следует добавить компактным блоком contacts внутри существующей светлой карточки, не меняя public hero и public layout.
 
-`action/getRates.ts` использует env `NEXT_PUBLIC_COINCKO`; вероятна опечатка в названии `COINCKO`, а ключ с `NEXT_PUBLIC_` потенциально раскрывается клиенту. Rate credentials следует перенести в server-only env при первой backend-реализации.
+`../actions/calculator/getRates.ts` использует env `NEXT_PUBLIC_COINCKO`; вероятна опечатка в названии `COINCKO`, а ключ с `NEXT_PUBLIC_` потенциально раскрывается клиенту. Rate credentials следует перенести в server-only env при первой backend-реализации.
 
 ### 2.6 AML, Telegram и email
 
