@@ -11,6 +11,7 @@ datasource db {
 enum UserRole {
   MANAGER
   FOUNDER
+  PARTNER
 }
 
 enum RequestStatus {
@@ -34,74 +35,94 @@ enum CommissionSide {
   GET
 }
 
+enum AssetCategory {
+  CRYPTO
+  CASH
+  PAYMENT
+}
+
+enum PartnerCommissionModel {
+  PERCENT_OF_VOLUME
+  PERCENT_OF_PROFIT
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+  REJECTED
+}
+
 model User {
-  id                   String             @id @default(cuid())
-  email                String             @unique
-  name                 String
-  passwordHash         String             @map("password_hash")
-  role                 UserRole           @default(MANAGER)
-  isActive             Boolean            @default(true) @map("is_active")
-  sessionVersion       Int                @default(0) @map("session_version")
-  lastLoginAt          DateTime?          @map("last_login_at")
-  blockedAt            DateTime?          @map("blocked_at")
-  createdAt            DateTime           @default(now()) @map("created_at")
-  updatedAt            DateTime           @updatedAt @map("updated_at")
-  assignedRequests     ExchangeRequest[]  @relation("AssignedRequests")
-  overrides            ExchangeRequest[]  @relation("FounderOverrides")
-  amlChecks            AmlCheck[]         @relation("AmlCheckActors")
-  auditLogs            AuditLog[]         @relation("AuditActors")
-  updatedSettings      SystemSetting[]   @relation("SettingActors")
-  commissionRules      CommissionRule[]  @relation("CommissionRuleActors")
-  updatedCommissionRules CommissionRule[] @relation("CommissionRuleUpdaters")
+  id                     String            @id @default(cuid())
+  email                  String            @unique
+  name                   String
+  passwordHash           String            @map("password_hash")
+  role                   UserRole          @default(MANAGER)
+  isActive               Boolean           @default(true) @map("is_active")
+  sessionVersion         Int               @default(0) @map("session_version")
+  lastLoginAt            DateTime?         @map("last_login_at")
+  blockedAt              DateTime?         @map("blocked_at")
+  createdAt              DateTime          @default(now()) @map("created_at")
+  updatedAt              DateTime          @updatedAt @map("updated_at")
+  assignedRequests       ExchangeRequest[] @relation("AssignedRequests")
+  overrides              ExchangeRequest[] @relation("FounderOverrides")
+  amlChecks              AmlCheck[]        @relation("AmlCheckActors")
+  auditLogs              AuditLog[]        @relation("AuditActors")
+  updatedSettings        SystemSetting[]   @relation("SettingActors")
+  commissionRules        CommissionRule[]  @relation("CommissionRuleActors")
+  updatedCommissionRules CommissionRule[]  @relation("CommissionRuleUpdaters")
+  partner                Partner?          @relation("PartnerAccount")
+  processedPayouts       PartnerPayout[]   @relation("PayoutProcessors")
 
   @@index([role, isActive])
   @@map("users")
 }
 
 model CalculatorCurrency {
-  id             String           @id @default(cuid())
-  ticker         String           @unique
-  name           String
-  category       String
-  iconPlaceholderColor String     @map("icon_placeholder_color")
-  iconPath       String?          @map("icon_path")
-  isActive       Boolean          @default(true) @map("is_active")
-  createdAt      DateTime         @default(now()) @map("created_at")
-  updatedAt      DateTime         @updatedAt @map("updated_at")
-  giveRules      CommissionRule[] @relation("CommissionGiveCurrency")
-  getRules       CommissionRule[] @relation("CommissionGetCurrency")
-  currencyRules  CommissionRule[] @relation("CommissionRuleCurrency")
+  id                   String           @id @default(cuid())
+  ticker               String           @unique
+  name                 String
+  category             String
+  assetCategory        AssetCategory    @default(CRYPTO) @map("asset_category")
+  iconPlaceholderColor String           @map("icon_placeholder_color")
+  iconPath             String?          @map("icon_path")
+  isActive             Boolean          @default(true) @map("is_active")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+  giveRules            CommissionRule[] @relation("CommissionGiveCurrency")
+  getRules             CommissionRule[] @relation("CommissionGetCurrency")
+  currencyRules        CommissionRule[] @relation("CommissionRuleCurrency")
 
   @@index([isActive, ticker])
   @@map("calculator_currencies")
 }
 
 model CalculatorCountry {
-  id        String             @id @default(cuid())
-  slug      String             @unique
-  name      String             @unique
-  category  String
-  iconPlaceholderColor String  @map("icon_placeholder_color")
-  iconPath  String?            @map("icon_path")
-  isActive  Boolean            @default(true) @map("is_active")
-  createdAt DateTime           @default(now()) @map("created_at")
-  updatedAt DateTime           @updatedAt @map("updated_at")
-  cities    CalculatorCity[]
-  rules     CommissionRule[]
+  id                   String           @id @default(cuid())
+  slug                 String           @unique
+  name                 String           @unique
+  category             String
+  iconPlaceholderColor String           @map("icon_placeholder_color")
+  iconPath             String?          @map("icon_path")
+  isActive             Boolean          @default(true) @map("is_active")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+  cities               CalculatorCity[]
+  rules                CommissionRule[]
 
   @@index([isActive, name])
   @@map("calculator_countries")
 }
 
 model CalculatorCity {
-  id        String             @id @default(cuid())
-  slug      String             @unique
+  id        String            @id @default(cuid())
+  slug      String            @unique
   name      String
-  countryId String             @map("country_id")
-  isActive  Boolean            @default(true) @map("is_active")
-  createdAt DateTime           @default(now()) @map("created_at")
-  updatedAt DateTime           @updatedAt @map("updated_at")
-  country   CalculatorCountry  @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  countryId String            @map("country_id")
+  isActive  Boolean           @default(true) @map("is_active")
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+  country   CalculatorCountry @relation(fields: [countryId], references: [id], onDelete: Restrict)
   rules     CommissionRule[]
 
   @@unique([countryId, name])
@@ -110,27 +131,27 @@ model CalculatorCity {
 }
 
 model CommissionRule {
-  id               String             @id @default(cuid())
-  scopeKey         String             @unique @map("scope_key")
-  currencyId       String             @map("currency_id")
-  countryId        String?            @map("country_id")
-  cityId           String?            @map("city_id")
-  side             CommissionSide
-  giveCurrencyId   String?            @map("give_currency_id")
-  getCurrencyId    String?            @map("get_currency_id")
-  feePercent       Decimal            @map("fee_percent") @db.Decimal(7, 2)
-  isActive         Boolean            @default(true) @map("is_active")
-  createdById      String?            @map("created_by_id")
-  updatedById      String?            @map("updated_by_id")
-  createdAt        DateTime           @default(now()) @map("created_at")
-  updatedAt        DateTime           @updatedAt @map("updated_at")
-  currency         CalculatorCurrency @relation("CommissionRuleCurrency", fields: [currencyId], references: [id], onDelete: Restrict)
-  country          CalculatorCountry? @relation(fields: [countryId], references: [id], onDelete: Restrict)
-  city             CalculatorCity?    @relation(fields: [cityId], references: [id], onDelete: Restrict)
-  giveCurrency     CalculatorCurrency? @relation("CommissionGiveCurrency", fields: [giveCurrencyId], references: [id], onDelete: Restrict)
-  getCurrency      CalculatorCurrency? @relation("CommissionGetCurrency", fields: [getCurrencyId], references: [id], onDelete: Restrict)
-  createdBy        User?              @relation("CommissionRuleActors", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy        User?              @relation("CommissionRuleUpdaters", fields: [updatedById], references: [id], onDelete: SetNull)
+  id             String              @id @default(cuid())
+  scopeKey       String              @unique @map("scope_key")
+  currencyId     String              @map("currency_id")
+  countryId      String?             @map("country_id")
+  cityId         String?             @map("city_id")
+  side           CommissionSide
+  giveCurrencyId String?             @map("give_currency_id")
+  getCurrencyId  String?             @map("get_currency_id")
+  feePercent     Decimal             @map("fee_percent") @db.Decimal(7, 2)
+  isActive       Boolean             @default(true) @map("is_active")
+  createdById    String?             @map("created_by_id")
+  updatedById    String?             @map("updated_by_id")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+  currency       CalculatorCurrency  @relation("CommissionRuleCurrency", fields: [currencyId], references: [id], onDelete: Restrict)
+  country        CalculatorCountry?  @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  city           CalculatorCity?     @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  giveCurrency   CalculatorCurrency? @relation("CommissionGiveCurrency", fields: [giveCurrencyId], references: [id], onDelete: Restrict)
+  getCurrency    CalculatorCurrency? @relation("CommissionGetCurrency", fields: [getCurrencyId], references: [id], onDelete: Restrict)
+  createdBy      User?               @relation("CommissionRuleActors", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy      User?               @relation("CommissionRuleUpdaters", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([isActive, currencyId, side])
   @@index([countryId, cityId, isActive])
@@ -138,46 +159,54 @@ model CommissionRule {
 }
 
 model ExchangeRequest {
-  id                    String             @id @default(cuid())
-  createdAt             DateTime           @default(now()) @map("created_at")
-  updatedAt             DateTime           @updatedAt @map("updated_at")
-  status                RequestStatus      @default(NEW)
-  giveAmount            Decimal            @map("give_amount") @db.Decimal(30, 12)
-  giveCurrency          String             @map("give_currency")
-  getAmount             Decimal            @map("get_amount") @db.Decimal(30, 12)
-  getCurrency           String             @map("get_currency")
-  locationCountry       String?            @map("location_country")
-  locationCity          String?            @map("location_city")
-  rateValue             Decimal            @map("rate_value") @db.Decimal(30, 12)
-  rateSnapshot          Json               @map("rate_snapshot")
-  rateCapturedAt        DateTime           @map("rate_captured_at")
-  telegramUsername      String             @map("telegram_username")
-  phone                 String?
-  email                 String?
-  idempotencyKey        String?            @unique @map("idempotency_key")
-  walletAddress         String?            @map("wallet_address")
-  walletAsset           String?            @map("wallet_asset")
-  walletNetwork         String?            @map("wallet_network")
-  comment               String?
-  managerNotes          String?            @map("manager_notes")
-  amlStatus             AmlStatus          @default(NOT_CHECKED) @map("aml_status")
-  amlRiskPercent        Decimal?           @map("aml_risk_percent") @db.Decimal(7, 4)
-  amlProvider           String?            @map("aml_provider")
-  amlCheckedAt          DateTime?          @map("aml_checked_at")
-  assignedToId          String?            @map("assigned_to_id")
-  requiresAttention     Boolean            @default(false) @map("requires_attention")
-  attentionReasons      Json               @default("[]") @map("attention_reasons")
-  rejectionReason       String?            @map("rejection_reason")
-  founderOverrideById   String?            @map("founder_override_by_id")
-  founderOverrideAt     DateTime?          @map("founder_override_at")
-  founderOverrideReason String?            @map("founder_override_reason")
-  assignedTo            User?              @relation("AssignedRequests", fields: [assignedToId], references: [id])
-  founderOverrideBy     User?              @relation("FounderOverrides", fields: [founderOverrideById], references: [id])
-  amlChecks             AmlCheck[]
+  id                       String                  @id @default(cuid())
+  createdAt                DateTime                @default(now()) @map("created_at")
+  updatedAt                DateTime                @updatedAt @map("updated_at")
+  status                   RequestStatus           @default(NEW)
+  giveAmount               Decimal                 @map("give_amount") @db.Decimal(30, 12)
+  giveCurrency             String                  @map("give_currency")
+  getAmount                Decimal                 @map("get_amount") @db.Decimal(30, 12)
+  getCurrency              String                  @map("get_currency")
+  locationCountry          String?                 @map("location_country")
+  locationCity             String?                 @map("location_city")
+  rateValue                Decimal                 @map("rate_value") @db.Decimal(30, 12)
+  rateSnapshot             Json                    @map("rate_snapshot")
+  rateCapturedAt           DateTime                @map("rate_captured_at")
+  telegramUsername         String                  @map("telegram_username")
+  phone                    String?
+  email                    String?
+  idempotencyKey           String?                 @unique @map("idempotency_key")
+  walletAddress            String?                 @map("wallet_address")
+  walletAsset              String?                 @map("wallet_asset")
+  walletNetwork            String?                 @map("wallet_network")
+  comment                  String?
+  managerNotes             String?                 @map("manager_notes")
+  amlStatus                AmlStatus               @default(NOT_CHECKED) @map("aml_status")
+  amlRiskPercent           Decimal?                @map("aml_risk_percent") @db.Decimal(7, 4)
+  amlProvider              String?                 @map("aml_provider")
+  amlCheckedAt             DateTime?               @map("aml_checked_at")
+  assignedToId             String?                 @map("assigned_to_id")
+  requiresAttention        Boolean                 @default(false) @map("requires_attention")
+  attentionReasons         Json                    @default("[]") @map("attention_reasons")
+  rejectionReason          String?                 @map("rejection_reason")
+  founderOverrideById      String?                 @map("founder_override_by_id")
+  founderOverrideAt        DateTime?               @map("founder_override_at")
+  founderOverrideReason    String?                 @map("founder_override_reason")
+  assignedTo               User?                   @relation("AssignedRequests", fields: [assignedToId], references: [id])
+  founderOverrideBy        User?                   @relation("FounderOverrides", fields: [founderOverrideById], references: [id])
+  partner                  Partner?                @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  partnerId                String?                 @map("partner_id")
+  referralCode             String?                 @map("referral_code")
+  partnerCommissionModel   PartnerCommissionModel? @map("partner_commission_model")
+  partnerCommissionPercent Decimal?                @map("partner_commission_percent") @db.Decimal(5, 2)
+  /// Вознаграждение партнёра в USD (USDT-эквивалент), начисляется при переходе в COMPLETED.
+  partnerRewardAmount      Decimal?                @map("partner_reward_amount") @db.Decimal(18, 8)
+  amlChecks                AmlCheck[]
 
   @@index([status, createdAt])
   @@index([requiresAttention, createdAt])
   @@index([assignedToId, status])
+  @@index([partnerId, createdAt])
   @@map("exchange_requests")
 }
 
@@ -192,41 +221,95 @@ model SystemSetting {
 }
 
 model AmlCheck {
-  id                String        @id @default(cuid())
-  requestId         String        @map("request_id")
+  id                String          @id @default(cuid())
+  requestId         String          @map("request_id")
   provider          String
   status            AmlStatus
-  riskPercent       Decimal?      @map("risk_percent") @db.Decimal(7, 4)
-  walletAddress     String?       @map("wallet_address")
+  riskPercent       Decimal?        @map("risk_percent") @db.Decimal(7, 4)
+  walletAddress     String?         @map("wallet_address")
   asset             String?
   network           String?
-  providerReference String?       @map("provider_reference")
-  rawResult         Json?         @map("raw_result")
-  errorCode         String?       @map("error_code")
-  checkedById       String?       @map("checked_by_id")
-  createdAt         DateTime      @default(now()) @map("created_at")
+  providerReference String?         @map("provider_reference")
+  rawResult         Json?           @map("raw_result")
+  errorCode         String?         @map("error_code")
+  checkedById       String?         @map("checked_by_id")
+  createdAt         DateTime        @default(now()) @map("created_at")
   request           ExchangeRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  checkedBy         User?         @relation("AmlCheckActors", fields: [checkedById], references: [id])
+  checkedBy         User?           @relation("AmlCheckActors", fields: [checkedById], references: [id])
 
   @@index([requestId, createdAt])
   @@map("aml_checks")
 }
 
 model AuditLog {
-  id           String          @id @default(cuid())
-  actorUserId  String?         @map("actor_user_id")
-  action       String
-  entityType   String          @map("entity_type")
-  entityId     String?         @map("entity_id")
-  before       Json?
-  after        Json?
-  metadata     Json?
-  ipHash       String?         @map("ip_hash")
-  userAgent    String?         @map("user_agent")
-  createdAt    DateTime        @default(now()) @map("created_at")
-  actor        User?           @relation("AuditActors", fields: [actorUserId], references: [id])
+  id          String   @id @default(cuid())
+  actorUserId String?  @map("actor_user_id")
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String?  @map("entity_id")
+  before      Json?
+  after       Json?
+  metadata    Json?
+  ipHash      String?  @map("ip_hash")
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at")
+  actor       User?    @relation("AuditActors", fields: [actorUserId], references: [id])
 
   @@index([entityType, entityId, createdAt])
   @@index([actorUserId, createdAt])
   @@map("audit_logs")
+}
+
+model Partner {
+  id                String                 @id @default(cuid())
+  code              String                 @unique
+  name              String
+  /// Учётная запись для входа в ЛК партнёра (/partner). User.role = PARTNER.
+  userId            String?                @unique @map("user_id")
+  user              User?                  @relation("PartnerAccount", fields: [userId], references: [id], onDelete: SetNull)
+  commissionModel   PartnerCommissionModel @default(PERCENT_OF_PROFIT) @map("commission_model")
+  commissionPercent Decimal                @default(25.00) @map("commission_percent") @db.Decimal(5, 2)
+  isActive          Boolean                @default(true) @map("is_active")
+  createdAt         DateTime               @default(now()) @map("created_at")
+  updatedAt         DateTime               @updatedAt @map("updated_at")
+  clicks            ReferralClick[]
+  requests          ExchangeRequest[]
+  payouts           PartnerPayout[]
+
+  @@map("partners")
+}
+
+model ReferralClick {
+  id          String   @id @default(cuid())
+  partnerId   String   @map("partner_id")
+  partner     Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  refCode     String   @map("ref_code")
+  landingPath String   @map("landing_path")
+  ipHash      String?  @map("ip_hash")
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([partnerId, createdAt])
+  @@map("referral_clicks")
+}
+
+/// Запрос партнёра на вывод вознаграждения. Сумма в USD (USDT-эквивалент).
+model PartnerPayout {
+  id             String       @id @default(cuid())
+  partnerId      String       @map("partner_id")
+  partner        Partner      @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  amount         Decimal      @db.Decimal(18, 8)
+  status         PayoutStatus @default(PENDING)
+  payoutDetails  String       @map("payout_details")
+  partnerComment String?      @map("partner_comment")
+  adminComment   String?      @map("admin_comment")
+  processedById  String?      @map("processed_by_id")
+  processedBy    User?        @relation("PayoutProcessors", fields: [processedById], references: [id], onDelete: SetNull)
+  processedAt    DateTime?    @map("processed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([partnerId, createdAt])
+  @@map("partner_payouts")
 }
