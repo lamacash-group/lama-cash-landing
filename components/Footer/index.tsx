@@ -58,6 +58,10 @@ export const Footer = () => {
                                 <Link href="/about" className="hover:text-white transition-colors duration-300">{t('about')}</Link>
                                 <Link href="/contacts"
                                       className="hover:text-white transition-colors duration-300">{t('contacts')}</Link>
+                                <Link href="/aml-policy"
+                                      className="hover:text-white transition-colors duration-300">{t('amlPolicy')}</Link>
+                                <Link href="/terms"
+                                      className="hover:text-white transition-colors duration-300">{t('terms')}</Link>
                                 <Link href="/privacy"
                                       className="hover:text-white transition-colors duration-300">{t('policy')}</Link>
                                 <Link href="/legal"

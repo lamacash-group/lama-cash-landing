@@ -113,6 +113,8 @@
     "telegramBtnTitle": "We are on Telegram",
     "telegramBtnDesc": "We will reply within 1 min",
     "policy": "Privacy Policy",
+    "amlPolicy": "KYC/AML Policy",
+    "terms": "Terms of Service",
     "legal": "Legal Information"
   },
   "aria": {

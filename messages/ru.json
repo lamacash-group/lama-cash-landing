@@ -113,6 +113,8 @@
     "telegramBtnTitle": "Мы в Telegram",
     "telegramBtnDesc": "Ответим в течение 1 мин",
     "policy": "Политика конфиденциальности",
+    "amlPolicy": "Политика KYC/AML",
+    "terms": "Правила сервиса",
     "legal": "Юридическая информация"
   },
   "aria": {
