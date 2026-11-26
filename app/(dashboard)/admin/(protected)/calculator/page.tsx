@@ -1,18 +1,29 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalculatorManagement } from "@/components/admin/calculator-management";
-import { requireStaff } from "@/lib/auth/require-staff";
+import { requirePageStaff } from "@/lib/auth/require-staff";
 import { getCalculatorAdminData } from "@/lib/rates/calculator-config";
 import type { CalculatorAdminData } from "@/lib/rates/calculator-types";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminCalculatorPage() {
-  await requireStaff();
+  await requirePageStaff();
   const raw = await getCalculatorAdminData();
+
   const data: CalculatorAdminData = {
-    currencies: raw.currencies.map(({ id, ticker, name, isActive }) => ({ id, ticker, name, isActive })),
+    currencies: raw.currencies.map(({ id, ticker, name, isActive, assetCategory }) => ({
+      id,
+      ticker,
+      name,
+      isActive,
+      assetCategory,
+    })),
     countries: raw.countries.map(({ id, name, isActive }) => ({ id, name, isActive })),
-    cities: raw.cities.map(({ id, name, countryId, country }) => ({ id, name, countryId, country: { name: country.name } })),
+    cities: raw.cities.map(({ id, name, countryId, country }) => ({
+      id,
+      name,
+      countryId,
+      country: { name: country.name },
+    })),
     rules: raw.rules.map((rule) => ({
       id: rule.id,
       currencyId: rule.currencyId,
@@ -29,6 +40,19 @@ export default async function AdminCalculatorPage() {
       giveCurrency: rule.giveCurrency ? { ticker: rule.giveCurrency.ticker } : null,
       getCurrency: rule.getCurrency ? { ticker: rule.getCurrency.ticker } : null,
     })),
+    baseCategories: raw.baseCategories,
   };
-  return <div className="space-y-6"><div><h1 className="text-2xl font-bold text-white">Комиссии калькулятора</h1><p className="mt-1 text-sm text-neutral-400">Изменения доступны менеджерам и учредителям и применяются к новым расчётам сразу.</p></div><Card className="border-neutral-800 bg-neutral-900/40"><CardHeader><CardTitle className="text-white">Правила комиссий</CardTitle></CardHeader><CardContent><CalculatorManagement data={data} /></CardContent></Card></div>;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-white">Комиссии калькулятора</h1>
+        <p className="mt-1 text-sm text-neutral-400">
+          Управление базовыми категориями, таблицей валют и точечными правилами обмена.
+        </p>
+      </div>
+
+      <CalculatorManagement data={data} />
+    </div>
+  );
 }

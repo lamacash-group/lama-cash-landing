@@ -3,7 +3,12 @@ import "server-only";
 import { getEnv } from "@/lib/config/env";
 import { db } from "@/lib/db";
 import { calculateExchangeWithFee } from "@/lib/rates/fee-calculator";
-import type { CommissionRuleSnapshot } from "@/lib/rates/fee-calculator";
+import { getCalculatorBaseCategories } from "@/lib/rates/calculator-config";
+import type {
+  CommissionRuleSnapshot,
+  BaseCategoriesConfig,
+  AssetCategory,
+} from "@/lib/rates/fee-calculator";
 
 export const DEFAULT_RATES: Record<string, number> = {
   USD: 1, EUR: 1.08, UAH: 0.024, USDT: 1, BTC: 95000, ETH: 2700,
@@ -17,6 +22,7 @@ export type RateSnapshot = {
   feePercent: number;
   feeRuleIds: string[];
   feeSources: string[];
+  categoryKey?: string;
   source: string;
   capturedAt: string;
 };
@@ -25,10 +31,43 @@ function validRate(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
+/**
+ * Последние успешно полученные от провайдеров курсы (per-ticker).
+ * Если CoinGecko отдал 429 или open.er-api недоступен, берём их, а не захардкоженные
+ * DEFAULT_RATES: иначе один запрос (например, /api/calculator-config) видит живой курс,
+ * а следующий (POST заявки) видит ETH=2700, и проверка расхождения бесконечно отдаёт 409.
+ */
+const LAST_GOOD_TTL_MS = 6 * 60 * 60 * 1000;
+const lastGoodRates = new Map<string, { value: number; at: number }>();
+
+function rememberRate(rates: Record<string, number>, ticker: string, value: unknown): boolean {
+  if (!validRate(value)) return false;
+  rates[ticker] = value;
+  lastGoodRates.set(ticker, { value, at: Date.now() });
+  return true;
+}
+
+function applyLastGood(rates: Record<string, number>, tickers: string[]): boolean {
+  let applied = false;
+  const now = Date.now();
+  for (const ticker of tickers) {
+    const cached = lastGoodRates.get(ticker);
+    if (cached && now - cached.at < LAST_GOOD_TTL_MS) {
+      rates[ticker] = cached.value;
+      applied = true;
+    }
+  }
+  return applied;
+}
+
+const CRYPTO_TICKERS = ["USDT", "BTC", "ETH", "TRX"];
+const FIAT_TICKERS = ["EUR", "UAH"];
+
 export async function getServerRates(): Promise<{ rates: Record<string, number>; source: string }> {
   const env = getEnv();
   const rates = { ...DEFAULT_RATES };
-  let source = "fallback";
+  let cryptoSource = "fallback";
+  let fiatSource = "fallback";
 
   try {
     const apiKey = env.COINGECKO_API_KEY;
@@ -39,27 +78,43 @@ export async function getServerRates(): Promise<{ rates: Record<string, number>;
     );
     if (cryptoResponse.ok) {
       const crypto = await cryptoResponse.json() as Record<string, { usd?: number }>;
-      const candidate = {
-        USDT: crypto.tether?.usd,
-        BTC: crypto.bitcoin?.usd,
-        ETH: crypto.ethereum?.usd,
-        TRX: crypto.tron?.usd,
-      };
-      for (const [ticker, value] of Object.entries(candidate)) if (validRate(value)) rates[ticker] = value;
-      source = "coingecko+exchange-rate-api";
+      const results = [
+        rememberRate(rates, "USDT", crypto.tether?.usd),
+        rememberRate(rates, "BTC", crypto.bitcoin?.usd),
+        rememberRate(rates, "ETH", crypto.ethereum?.usd),
+        rememberRate(rates, "TRX", crypto.tron?.usd),
+      ];
+      if (results.some(Boolean)) cryptoSource = "coingecko";
+    } else {
+      console.warn(`CoinGecko responded ${cryptoResponse.status}; using last known rates`);
     }
+  } catch (error) {
+    console.warn("CoinGecko unavailable; using last known rates", error instanceof Error ? error.message : "unknown");
+  }
 
+  try {
     const fiatResponse = await fetch("https://open.er-api.com/v6/latest/USD", { next: { revalidate: 600 } });
     if (fiatResponse.ok) {
       const fiat = await fiatResponse.json() as { rates?: Record<string, number> };
-      if (validRate(fiat.rates?.EUR)) rates.EUR = 1 / fiat.rates.EUR;
-      if (validRate(fiat.rates?.UAH)) rates.UAH = 1 / fiat.rates.UAH;
+      const eur = fiat.rates?.EUR;
+      const uah = fiat.rates?.UAH;
+      const results = [
+        validRate(eur) && rememberRate(rates, "EUR", 1 / eur),
+        validRate(uah) && rememberRate(rates, "UAH", 1 / uah),
+      ];
+      if (results.some(Boolean)) fiatSource = "exchange-rate-api";
+    } else {
+      console.warn(`open.er-api responded ${fiatResponse.status}; using last known rates`);
     }
   } catch (error) {
-    console.warn("Rate provider unavailable; using safe fallback rates", error instanceof Error ? error.message : "unknown");
+    console.warn("open.er-api unavailable; using last known rates", error instanceof Error ? error.message : "unknown");
   }
 
-  return { rates, source };
+  // Провайдер не ответил: подставляем последние живые курсы (если есть), а не захардкоженные.
+  if (cryptoSource === "fallback" && applyLastGood(rates, CRYPTO_TICKERS)) cryptoSource = "coingecko(cached)";
+  if (fiatSource === "fallback" && applyLastGood(rates, FIAT_TICKERS)) fiatSource = "exchange-rate-api(cached)";
+
+  return { rates, source: `${cryptoSource}+${fiatSource}` };
 }
 
 export async function getActiveCommissionRules(): Promise<CommissionRuleSnapshot[]> {
@@ -82,22 +137,70 @@ export async function getActiveCommissionRules(): Promise<CommissionRuleSnapshot
   }
 }
 
-export function calculateExchange(amount: number, giveCurrency: string, getCurrency: string, rates: Record<string, number>, rules: CommissionRuleSnapshot[] = [], location?: { countryId?: string | null; cityId?: string | null; giveCurrencyId?: string; getCurrencyId?: string }) {
+export function calculateExchange(
+  amount: number,
+  giveCurrency: string,
+  getCurrency: string,
+  rates: Record<string, number>,
+  rules: CommissionRuleSnapshot[] = [],
+  location?: {
+    countryId?: string | null;
+    cityId?: string | null;
+    giveCurrencyId?: string;
+    getCurrencyId?: string;
+    baseCategories?: BaseCategoriesConfig;
+    giveAssetCategory?: AssetCategory;
+    getAssetCategory?: AssetCategory;
+  }
+) {
   const giveRateInUsd = rates[giveCurrency] ?? DEFAULT_RATES[giveCurrency] ?? 1;
   const getRateInUsd = rates[getCurrency] ?? DEFAULT_RATES[getCurrency] ?? 1;
-  const result = calculateExchangeWithFee({ amount, giveCurrencyId: location?.giveCurrencyId ?? giveCurrency, getCurrencyId: location?.getCurrencyId ?? getCurrency, giveRateInUsd, getRateInUsd, countryId: location?.countryId, cityId: location?.cityId, rules });
+  const result = calculateExchangeWithFee({
+    amount,
+    giveCurrencyId: location?.giveCurrencyId ?? giveCurrency,
+    getCurrencyId: location?.getCurrencyId ?? getCurrency,
+    giveRateInUsd,
+    getRateInUsd,
+    countryId: location?.countryId,
+    cityId: location?.cityId,
+    rules,
+    baseCategories: location?.baseCategories,
+    giveAssetCategory: location?.giveAssetCategory,
+    getAssetCategory: location?.getAssetCategory,
+  });
   return { ...result, giveRateInUsd, getRateInUsd };
 }
 
-export async function getRateSnapshot(giveCurrency: string, getCurrency: string, amount: number, location?: { countryId?: string | null; cityId?: string | null }) {
-  const [{ rates, source }, rules, currencyRecords] = await Promise.all([
+export async function getRateSnapshot(
+  giveCurrency: string,
+  getCurrency: string,
+  amount: number,
+  location?: { countryId?: string | null; cityId?: string | null }
+) {
+  const [{ rates, source }, rules, currencyRecords, baseCategories] = await Promise.all([
     getServerRates(),
     getActiveCommissionRules(),
-    db.calculatorCurrency.findMany({ where: { ticker: { in: [giveCurrency, getCurrency] } }, select: { id: true, ticker: true } }).catch(() => []),
+    db.calculatorCurrency.findMany({
+      where: { ticker: { in: [giveCurrency, getCurrency] } },
+      select: { id: true, ticker: true, assetCategory: true },
+    }).catch(() => []),
+    getCalculatorBaseCategories(),
   ]);
-  const giveCurrencyId = currencyRecords.find((currency) => currency.ticker === giveCurrency)?.id ?? giveCurrency;
-  const getCurrencyId = currencyRecords.find((currency) => currency.ticker === getCurrency)?.id ?? getCurrency;
-  const calculation = calculateExchange(amount, giveCurrency, getCurrency, rates, rules, { ...location, giveCurrencyId, getCurrencyId });
+
+  const giveRec = currencyRecords.find((currency) => currency.ticker === giveCurrency);
+  const getRec = currencyRecords.find((currency) => currency.ticker === getCurrency);
+  const giveCurrencyId = giveRec?.id ?? giveCurrency;
+  const getCurrencyId = getRec?.id ?? getCurrency;
+
+  const calculation = calculateExchange(amount, giveCurrency, getCurrency, rates, rules, {
+    ...location,
+    giveCurrencyId,
+    getCurrencyId,
+    baseCategories,
+    giveAssetCategory: giveRec?.assetCategory,
+    getAssetCategory: getRec?.assetCategory,
+  });
+
   const capturedAt = new Date().toISOString();
   return {
     ...calculation,
@@ -107,8 +210,9 @@ export async function getRateSnapshot(giveCurrency: string, getCurrency: string,
       giveRateInUsd: calculation.giveRateInUsd,
       getRateInUsd: calculation.getRateInUsd,
       feePercent: calculation.feePercent,
-      feeRuleIds: [calculation.giveCommission.ruleId, calculation.getCommission.ruleId].filter((id): id is string => Boolean(id)),
-      feeSources: [calculation.giveCommission.source, calculation.getCommission.source],
+      feeRuleIds: calculation.ruleId ? [calculation.ruleId] : [],
+      feeSources: [calculation.source],
+      categoryKey: calculation.categoryKey,
       source,
       capturedAt,
     } satisfies RateSnapshot,

@@ -68,8 +68,8 @@ export function CurrencySelector({isOpen, onOpenChange, selectedCurrency, onSele
                                     <Image
                                         src={currency.iconPath}
                                         alt={currency.ticker}
-                                        width={150}
-                                        height={150}
+                                        width={32}
+                                        height={32}
                                         className="w-full h-full object-contain"
                                     />
                                 )}

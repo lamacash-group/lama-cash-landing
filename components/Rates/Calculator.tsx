@@ -1,14 +1,13 @@
 "use client";
-import React, { useState, useEffect, useCallback } from "react";
-import { currencies as fallbackCurrencies, locations as fallbackLocations, Currency } from "@/lib/data/calculator-mocks";
-import { CurrencySelector } from "@/components/Rates/CurrencySelector";
-import { LocationSelector } from "@/components/Rates/LocationSelector";
-import { ChevronDown } from "lucide-react";
-import { getExchangeRates } from "@/action/getRates";
-import { CheckCircle2, Loader2 } from "lucide-react";
-import type { CalculatorConfig } from "@/lib/rates/calculator-types";
-import type { CalculatorLocationData } from "@/lib/rates/calculator-types";
-import { calculateExchangeWithFee } from "@/lib/rates/fee-calculator";
+import React, {useState, useEffect, useCallback} from "react";
+import {currencies as fallbackCurrencies, locations as fallbackLocations} from "@/lib/data/calculator-mocks";
+import {CurrencySelector} from "@/components/Rates/CurrencySelector";
+import {LocationSelector} from "@/components/Rates/LocationSelector";
+import {ChevronDown, CheckCircle2, Loader2, ShieldAlert} from "lucide-react";
+import type {CalculatorConfig, CalculatorCurrencyData, CalculatorLocationData} from "@/lib/rates/calculator-types";
+import {calculateExchangeWithFee} from "@/lib/rates/fee-calculator";
+import {Link} from "@/app/i18n/navigation";
+import {useLocale} from "next-intl";
 
 const DEFAULT_RATES: Record<string, number> = {
     USD: 1,
@@ -36,7 +35,7 @@ export interface CalculatorProps {
     calculatorConfig?: CalculatorConfig;
 }
 
-function findCurrency(ticker: string | undefined, currencies: Currency[]): Currency | undefined {
+function findCurrency(ticker: string | undefined, currencies: CalculatorCurrencyData[]): CalculatorCurrencyData | undefined {
     if (!ticker) return undefined;
     const clean = ticker.toUpperCase().trim();
     const exact = currencies.find((c) => c.ticker.toUpperCase() === clean);
@@ -53,22 +52,134 @@ function findLocation(cityName: string | undefined, locations: CalculatorLocatio
     });
 }
 
+const uiTexts = {
+    uk: {
+        giveLabel: "Ви віддаєте",
+        getLabel: "Ви отримуєте",
+        locationLabel: "Локація",
+        telegramLabel: "Telegram",
+        telegramPlaceholder: "@username",
+        phoneLabel: "Телефон",
+        phonePlaceholder: "380931234567",
+        emailLabel: "Email",
+        emailPlaceholder: "name@example.com",
+        submitBtn: "НАДІСЛАТИ ЗАЯВКУ",
+        submitting: "Надсилаємо…",
+        successTitle: "Заявку надіслано",
+        successDesc: "Номер заявки: {id}. Менеджер зв’яжеться з вами у Telegram.",
+        newRequestBtn: "Створити ще одну заявку",
+        amlBannerTitle: "Попередня перевірка коштів",
+        amlBannerDesc: "При прийомі криптовалюти здійснюється обов'язкова автоматична перевірка транзакцій згідно з нашою",
+        amlPolicyLink: "Політикою KYC/AML",
+        amlOption1: "Підтверджую, що попередня AML-перевірка пройдена, в чистоті коштів упевнений(а).",
+        amlOption2: "Попередня AML-перевірка не пройдена. Розумію, що при високому Risk Score обмін може бути призупинено до проходження мною KYC.",
+        termsConsentPre: "Я ознайомлений(а) та погоджуюсь з",
+        termsLink: "Правилами сервісу",
+        andText: "та",
+        termsConsentPost: "",
+        attention: "Увага:",
+        errors: {
+            telegram: "Вкажіть коректний Telegram username (наприклад, @username).",
+            phone: "Телефон має містити лише цифри (від 6 до 15 цифр).",
+            amount: "Вкажіть суму обміну більше нуля.",
+            amlOption: "Оберіть один із варіантів попередньої AML-перевірки.",
+            terms: "Необхідно підтвердити згоду з Правилами сервісу та Політикою KYC/AML.",
+            network: "Помилка з’єднання. Перевірте інтернет і спробуйте ще раз.",
+        }
+    },
+    ru: {
+        giveLabel: "Вы отдаете",
+        getLabel: "Вы получаете",
+        locationLabel: "Локация",
+        telegramLabel: "Telegram",
+        telegramPlaceholder: "@username",
+        phoneLabel: "Телефон",
+        phonePlaceholder: "380931234567",
+        emailLabel: "Email",
+        emailPlaceholder: "name@example.com",
+        submitBtn: "ОТПРАВИТЬ ЗАЯВКУ",
+        submitting: "Отправляем…",
+        successTitle: "Заявка отправлена",
+        successDesc: "Номер заявки: {id}. Менеджер свяжется с вами в Telegram.",
+        newRequestBtn: "Создать ещё одну заявку",
+        amlBannerTitle: "Предварительная проверка средств",
+        amlBannerDesc: "При приеме криптовалюты проводится обязательная автоматическая проверка транзакций согласно нашей",
+        amlPolicyLink: "Политике KYC/AML",
+        amlOption1: "Подтверждаю, что предварительная AML-проверка пройдена, в чистоте средств уверен(а).",
+        amlOption2: "Предварительная AML-проверка не пройдена. Понимаю, что при высоком Risk Score обмен может быть приостановлен до прохождения мной KYC.",
+        termsConsentPre: "Я ознакомлен(а) и согласен(на) с",
+        termsLink: "Правилами сервиса",
+        andText: "и",
+        termsConsentPost: "",
+        attention: "Внимание:",
+        errors: {
+            telegram: "Укажите корректный Telegram username (например, @username).",
+            phone: "Телефон должен содержать только цифры (от 6 до 15 цифр).",
+            amount: "Укажите сумму обмена больше нуля.",
+            amlOption: "Выберите один из вариантов предварительной AML-проверки.",
+            terms: "Необходимо подтвердить согласие с Правилами сервиса и Политикой KYC/AML.",
+            network: "Ошибка соединения. Проверьте интернет и попробуйте снова.",
+        }
+    },
+    en: {
+        giveLabel: "You give",
+        getLabel: "You receive",
+        locationLabel: "Location",
+        telegramLabel: "Telegram",
+        telegramPlaceholder: "@username",
+        phoneLabel: "Phone",
+        phonePlaceholder: "380931234567)",
+        emailLabel: "Email",
+        emailPlaceholder: "name@example.com",
+        submitBtn: "SUBMIT REQUEST",
+        submitting: "Submitting…",
+        successTitle: "Request Submitted",
+        successDesc: "Order ID: {id}. Our manager will contact you on Telegram.",
+        newRequestBtn: "Submit another request",
+        amlBannerTitle: "Preliminary Funds Verification",
+        amlBannerDesc: "All inbound cryptocurrency transfers are subject to mandatory automated screening in accordance with our",
+        amlPolicyLink: "KYC/AML Policy",
+        amlOption1: "I confirm that a preliminary AML check has been completed and I am confident in the legitimate origin of the funds.",
+        amlOption2: "Preliminary AML check has not been completed. I understand that if the transaction exhibits a high Risk Score, the exchange may be suspended pending KYC verification.",
+        termsConsentPre: "I have read and agree to the",
+        termsLink: "Terms of Service",
+        andText: "and",
+        termsConsentPost: "",
+        attention: "Notice:",
+        errors: {
+            telegram: "Please provide a valid Telegram username (e.g. @username).",
+            phone: "Phone number must contain digits only (6 to 15 digits).",
+            amount: "Please enter an exchange amount greater than zero.",
+            amlOption: "Please select one of the preliminary AML options.",
+            terms: "You must agree to the Terms of Service and KYC/AML Policy.",
+            network: "Connection error. Please check your network and try again.",
+        }
+    }
+};
+
 export default function Calculator({
-    initialGiveTicker,
-    initialGetTicker,
-    initialCityName,
-    initialAmount = "1000",
-    className = "",
-    calculatorConfig,
-}: CalculatorProps = {}) {
-    const availableCurrencies = calculatorConfig?.currencies ?? fallbackCurrencies;
-    const availableLocations: CalculatorLocationData[] = calculatorConfig?.locations ?? fallbackLocations.map((location) => ({ ...location }));
+                                       initialGiveTicker,
+                                       initialGetTicker,
+                                       initialCityName,
+                                       initialAmount = "1000",
+                                       className = "",
+                                       calculatorConfig,
+                                   }: CalculatorProps = {}) {
+    const locale = useLocale() as "uk" | "ru" | "en";
+    const t = uiTexts[locale] || uiTexts.uk;
+
+    const [currentConfig, setCurrentConfig] = useState<CalculatorConfig | undefined>(calculatorConfig);
+    const [warningNotice, setWarningNotice] = useState<string | null>(null);
+    const [serverQuote, setServerQuote] = useState<{ key: string; getAmount: number; feePercent: number } | null>(null);
+
+    const availableCurrencies = currentConfig?.currencies ?? fallbackCurrencies;
+    const availableLocations: CalculatorLocationData[] = currentConfig?.locations ?? fallbackLocations.map((location) => ({...location}));
     const defaultGive = findCurrency(initialGiveTicker, availableCurrencies) || availableCurrencies[3] || availableCurrencies[0];
     const defaultGet = findCurrency(initialGetTicker, availableCurrencies) || availableCurrencies[0] || availableCurrencies[1];
-    const defaultLoc = findLocation(initialCityName, availableLocations) || availableLocations[0] || { ...fallbackLocations[0] };
+    const defaultLoc = findLocation(initialCityName, availableLocations) || availableLocations[0] || {...fallbackLocations[0]};
 
-    const [giveCurrency, setGiveCurrency] = useState<Currency>(defaultGive);
-    const [getCurrency, setGetCurrency] = useState<Currency>(defaultGet);
+    const [giveCurrency, setGiveCurrency] = useState<CalculatorCurrencyData>(defaultGive);
+    const [getCurrency, setGetCurrency] = useState<CalculatorCurrencyData>(defaultGet);
     const [location, setLocation] = useState<CalculatorLocationData>(defaultLoc);
 
     const [giveAmount, setGiveAmount] = useState<string>(initialAmount);
@@ -76,6 +187,11 @@ export default function Calculator({
     const [telegram, setTelegram] = useState("");
     const [phone, setPhone] = useState("");
     const [email, setEmail] = useState("");
+
+    // Новые поля для Obmify: предварительный AML-выбор и согласие
+    const [amlOption, setAmlOption] = useState<"passed" | "not_passed" | "">("");
+    const [termsAccepted, setTermsAccepted] = useState(false);
+
     const [contactError, setContactError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [createdRequestId, setCreatedRequestId] = useState<string | null>(null);
@@ -86,20 +202,69 @@ export default function Calculator({
 
     const [activeSelector, setActiveSelector] = useState<'give' | 'get' | null>(null);
 
-    useEffect(() => {
-        getExchangeRates().then((data) => {
-            if (data) {
-                setRates(data);
+    // Тихое обновление курсов и конфига без потери пользовательского ввода
+    const syncFreshConfig = useCallback(async () => {
+        try {
+            const res = await fetch("/api/calculator-config", {cache: "no-store"});
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data?.rates) {
+                setRates(data.rates);
             }
-        });
+            if (data?.config) {
+                setCurrentConfig(data.config);
+                if (Array.isArray(data.config.currencies)) {
+                    setGiveCurrency((prev) => {
+                        const fresh = data.config.currencies.find((c: CalculatorCurrencyData) => c.ticker === prev.ticker);
+                        return fresh ? {...prev, ...fresh} : prev;
+                    });
+                    setGetCurrency((prev) => {
+                        const fresh = data.config.currencies.find((c: CalculatorCurrencyData) => c.ticker === prev.ticker);
+                        return fresh ? {...prev, ...fresh} : prev;
+                    });
+                }
+            }
+        } catch {
+            // Тихий пропуск сетевых сбоев фонового опроса
+        }
     }, []);
+
+    useEffect(() => {
+        // Сразу после монтирования: до этого в state лежат захардкоженные DEFAULT_RATES
+        // (ETH=2700 и т.п.), и первая заявка гарантированно ловила QUOTE_CHANGED.
+        const initialSync = setTimeout(syncFreshConfig, 0);
+
+        // Опрос каждые 25 секунд
+        const interval = setInterval(syncFreshConfig, 25000);
+
+        // Обновление при возврате на вкладку
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible") {
+                syncFreshConfig();
+            }
+        };
+
+        const handleWindowFocus = () => {
+            syncFreshConfig();
+        };
+
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+        window.addEventListener("focus", handleWindowFocus);
+
+        return () => {
+            clearTimeout(initialSync);
+            clearInterval(interval);
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
+            window.removeEventListener("focus", handleWindowFocus);
+        };
+    }, [syncFreshConfig]);
 
     const calculateExchange = useCallback((amount: number, giveTicker: string, getTicker: string) => {
         const currentRates = rates || DEFAULT_RATES;
         const giveRateInUsd = currentRates[giveTicker] || 1;
         const getRateInUsd = currentRates[getTicker] || 1;
 
-        const finalAmountGet = calculateExchangeWithFee({
+        const feeResult = calculateExchangeWithFee({
             amount,
             giveCurrencyId: giveTicker,
             getCurrencyId: getTicker,
@@ -107,86 +272,183 @@ export default function Calculator({
             getRateInUsd,
             countryId: location.countryId,
             cityId: location.id,
-            rules: calculatorConfig?.rules ?? [],
-        }).getAmount;
+            rules: currentConfig?.rules ?? [],
+            baseCategories: currentConfig?.baseCategories,
+            giveAssetCategory: giveCurrency.assetCategory,
+            getAssetCategory: getCurrency.assetCategory,
+        });
 
-        if (finalAmountGet >= 100) {
-            return finalAmountGet.toFixed(2);
+        return {
+            amountStr: feeResult.getAmount >= 100 ? feeResult.getAmount.toFixed(2) : feeResult.getAmount.toFixed(4),
+            feePercent: feeResult.feePercent,
+            amountNum: feeResult.getAmount,
+        };
+    }, [currentConfig?.baseCategories, currentConfig?.rules, getCurrency.assetCategory, giveCurrency.assetCategory, location.countryId, location.id, rates]);
+
+    const parsedGiveAmount = parseFloat(giveAmount.replace(/\s/g, "").replace(",", "."));
+    const quoteKey = `${parsedGiveAmount}|${giveCurrency.ticker}|${getCurrency.ticker}|${location.id}`;
+
+    const exchangeResult = (() => {
+        if (isNaN(parsedGiveAmount) || parsedGiveAmount <= 0) return {amountStr: "0", feePercent: 0, amountNum: 0};
+        // Сервер — источник истины: после QUOTE_CHANGED показываем и отправляем его котировку,
+        // пока пользователь не поменяет сумму, валюты или локацию.
+        if (serverQuote && serverQuote.key === quoteKey) {
+            return {
+                amountStr: serverQuote.getAmount >= 100 ? serverQuote.getAmount.toFixed(2) : serverQuote.getAmount.toFixed(4),
+                feePercent: serverQuote.feePercent,
+                amountNum: serverQuote.getAmount,
+            };
         }
-        return finalAmountGet.toFixed(4);
-    }, [calculatorConfig?.rules, location.countryId, location.id, rates]);
-
-    const getAmount = (() => {
-        const amount = parseFloat(giveAmount.replace(/\s/g, "").replace(",", "."));
-        if (isNaN(amount) || amount <= 0) return "0";
-        return calculateExchange(amount, giveCurrency.ticker, getCurrency.ticker);
+        return calculateExchange(parsedGiveAmount, giveCurrency.ticker, getCurrency.ticker);
     })();
+
+    const getAmount = exchangeResult.amountStr;
+
+    // Строгий ввод только цифр в поле телефона
+    const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const digitsOnly = e.target.value.replace(/\D/g, "");
+        setPhone(digitsOnly);
+    };
 
     const handleExchange = async (e: React.FormEvent) => {
         e.preventDefault();
         setContactError("");
+
         const normalizedTelegram = telegram.trim().replace(/^@+/, "");
         if (!/^[A-Za-z0-9_]{3,32}$/.test(normalizedTelegram)) {
-            setContactError("Вкажіть коректний Telegram username (наприклад, @username).");
+            setContactError(t.errors.telegram);
             return;
         }
+
+        const cleanPhone = phone.trim();
+        if (cleanPhone && !/^\d{6,15}$/.test(cleanPhone)) {
+            setContactError(t.errors.phone);
+            return;
+        }
+
         const amount = Number(giveAmount.replace(/\s/g, "").replace(",", "."));
         if (!Number.isFinite(amount) || amount <= 0) {
-            setContactError("Вкажіть суму обміну більше нуля.");
+            setContactError(t.errors.amount);
             return;
         }
+
+        if (!amlOption) {
+            setContactError(t.errors.amlOption);
+            return;
+        }
+
+        if (!termsAccepted) {
+            setContactError(t.errors.terms);
+            return;
+        }
+
         setIsSubmitting(true);
+        setWarningNotice(null);
+
         try {
             const response = await fetch("/api/exchange-requests", {
                 method: "POST",
-                headers: { "content-type": "application/json" },
+                headers: {"content-type": "application/json"},
                 body: JSON.stringify({
                     giveAmount: String(amount),
                     giveCurrency: giveCurrency.ticker,
                     getCurrency: getCurrency.ticker,
-                    location: { country: location.country, city: location.city, countryId: location.countryId, cityId: location.id },
+                    location: {
+                        country: location.country,
+                        city: location.city,
+                        countryId: location.countryId,
+                        cityId: location.id
+                    },
                     telegram: normalizedTelegram,
-                    phone: phone.trim(),
+                    phone: cleanPhone,
                     email: email.trim(),
                     idempotencyKey: crypto.randomUUID(),
+                    expectedGetAmount: exchangeResult.amountNum,
+                    expectedFeePercent: exchangeResult.feePercent,
+                    amlOption,
+                    termsAccepted: true,
                 }),
             });
             const result = await response.json();
             if (!response.ok) {
+                if (response.status === 409 && result?.error?.code === "QUOTE_CHANGED") {
+                    setWarningNotice(result.error.message || "Комиссия или курс обновились. Проверьте новую сумму и отправьте повторно.");
+                    await syncFreshConfig();
+                    const fresh = result.freshQuote;
+                    if (fresh && Number.isFinite(fresh.actualGetAmount) && Number.isFinite(fresh.actualFeePercent)) {
+                        // Курсы ровно те, которыми считал сервер: дальнейший пересчёт сойдётся с ним
+                        if (fresh.giveRateInUsd > 0 && fresh.getRateInUsd > 0) {
+                            setRates((prev) => ({
+                                ...prev,
+                                [giveCurrency.ticker]: fresh.giveRateInUsd,
+                                [getCurrency.ticker]: fresh.getRateInUsd,
+                            }));
+                        }
+                        setServerQuote({
+                            key: quoteKey,
+                            getAmount: fresh.actualGetAmount,
+                            feePercent: fresh.actualFeePercent,
+                        });
+                    }
+                    return;
+                }
+                setServerQuote(null);
                 setContactError(result?.error?.message ?? "Не вдалося надіслати заявку. Спробуйте ще раз.");
                 return;
             }
+            setServerQuote(null);
             setCreatedRequestId(result.requestId);
         } catch {
-            setContactError("Помилка з’єднання. Перевірте інтернет і спробуйте ще раз.");
+            setContactError(t.errors.network);
         } finally {
             setIsSubmitting(false);
         }
     };
 
     if (createdRequestId) {
-        return <div role="status" className={`bg-white/95 p-8 rounded-[1.75rem] text-[#171717] shadow-2xl ${className}`}>
-            <CheckCircle2 className="w-10 h-10 text-emerald-600 mb-4" />
-            <h2 className="text-2xl font-bold">Заявку надіслано</h2>
-            <p className="mt-2 text-gray-600">Номер заявки: <strong>{createdRequestId}</strong>. Менеджер зв’яжеться з вами у Telegram.</p>
-            <button type="button" onClick={() => setCreatedRequestId(null)} className="mt-6 text-sm font-semibold underline">Створити ще одну заявку</button>
-        </div>;
+        return (
+            <div role="status" className={`bg-white/95 p-8 rounded-[1.75rem] text-[#171717] shadow-2xl ${className}`}>
+                <CheckCircle2 className="w-10 h-10 text-emerald-600 mb-4"/>
+                <h2 className="text-2xl font-bold">{t.successTitle}</h2>
+                <p className="mt-2 text-gray-600">
+                    {t.successDesc.replace("{id}", createdRequestId)}
+                </p>
+                <button
+                    type="button"
+                    onClick={() => {
+                        setCreatedRequestId(null);
+                        setTermsAccepted(false);
+                        setAmlOption("");
+                    }}
+                    className="mt-6 text-sm font-semibold underline text-[#7134C2] hover:text-black cursor-pointer"
+                >
+                    {t.newRequestBtn}
+                </button>
+            </div>
+        );
     }
 
     return (
-        <div className={`relative bg-white/95 backdrop-blur-xl font-rubik p-6 md:p-8 rounded-[1.75rem] border border-white/25 shadow-2xl shadow-black/30 w-full text-[#171717] ${className}`}>
+        <div
+            className={`relative bg-white/95 font-rubik p-6 md:p-8 rounded-[1.75rem] border border-white/25 shadow-2xl shadow-black/30 w-full text-[#171717] ${className}`}>
             <form onSubmit={handleExchange} className="space-y-6">
                 {/* Give */}
                 <div>
-                    <label className="text-sm text-center md:text-start text-[#171717] mb-2 block font-medium">Ви віддаєте</label>
-                    <div className="flex max-md:border max-md:border-gray-500 max-md:rounded-[10px] p-1 bg-transparent items-center relative">
+                    <label className="text-sm text-center md:text-start text-[#171717] mb-2 block font-medium">
+                        {t.giveLabel}
+                    </label>
+                    <div
+                        className="flex max-md:border max-md:border-gray-500 max-md:rounded-[10px] p-1 bg-transparent items-center relative">
                         <button
                             type="button"
-                            onClick={() => { setActiveSelector('give'); setIsGiveSelectorOpen(true); }}
+                            onClick={() => {
+                                setActiveSelector('give');
+                                setIsGiveSelectorOpen(true);
+                            }}
                             className="md:absolute cursor-pointer bg-linear-to-b from-[#B088F4] to-[#E3E3E3] px-3 py-4 rounded-[10px] flex items-center justify-between gap-3 min-w-min z-10 text-[#171717]"
                         >
                             <span className="md:font-bold font-medium text-base md:text-lg">{giveCurrency.ticker}</span>
-                            <ChevronDown width={18} height={18} />
+                            <ChevronDown width={18} height={18}/>
                         </button>
                         <input
                             type="number"
@@ -200,15 +462,21 @@ export default function Calculator({
 
                 {/* Get */}
                 <div>
-                    <label className="text-sm text-center md:text-start text-[#171717] mb-2 block font-medium">Ви отримуєте</label>
-                    <div className="flex max-md:border max-md:border-gray-500 max-md:rounded-[10px] p-1 bg-transparent items-center relative">
+                    <label className="text-sm text-center md:text-start text-[#171717] mb-2 block font-medium">
+                        {t.getLabel}
+                    </label>
+                    <div
+                        className="flex max-md:border max-md:border-gray-500 max-md:rounded-[10px] p-1 bg-transparent items-center relative">
                         <button
                             type="button"
-                            onClick={() => { setActiveSelector('get'); setIsGetSelectorOpen(true); }}
+                            onClick={() => {
+                                setActiveSelector('get');
+                                setIsGetSelectorOpen(true);
+                            }}
                             className="md:absolute cursor-pointer bg-linear-to-b from-[#B088F4] to-[#E3E3E3] px-3 py-4 rounded-[10px] flex items-center justify-between gap-3 min-w-min z-10 text-[#171717]"
                         >
                             <span className="md:font-bold font-medium text-base md:text-lg">{getCurrency.ticker}</span>
-                            <ChevronDown width={18} height={18} />
+                            <ChevronDown width={18} height={18}/>
                         </button>
                         <input
                             type="number"
@@ -221,7 +489,9 @@ export default function Calculator({
 
                 {/* Location */}
                 <div>
-                    <label className="text-sm text-center md:text-start text-[#171717] mb-2 block font-medium">Локація</label>
+                    <label className="text-sm text-center md:text-start text-[#171717] mb-2 block font-medium">
+                        {t.locationLabel}
+                    </label>
                     <button
                         type="button"
                         onClick={() => setIsLocationSelectorOpen(true)}
@@ -232,18 +502,135 @@ export default function Calculator({
                     </button>
                 </div>
 
+                {/* Контакты клиента */}
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="text-sm font-medium sm:col-span-2">Telegram <span className="text-red-600">*</span>
-                        <input required value={telegram} onChange={(e) => setTelegram(e.target.value)} autoComplete="username" placeholder="@username" className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-[#171717] outline-none focus:border-[#7134C2]" />
+                    <label className="text-sm font-medium sm:col-span-2">
+                        {t.telegramLabel} <span className="text-red-600">*</span>
+                        <input
+                            required
+                            value={telegram}
+                            onChange={(e) => setTelegram(e.target.value)}
+                            autoComplete="username"
+                            placeholder={t.telegramPlaceholder}
+                            className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-[#171717] outline-none focus:border-[#7134C2]"
+                        />
                     </label>
-                    <label className="text-sm font-medium">Телефон (необов’язково)
-                        <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="+380…" className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-[#171717] outline-none focus:border-[#7134C2]" />
+
+                    <label className="text-sm font-medium">
+                        {t.phoneLabel}
+                        <input
+                            type="tel"
+                            inputMode="numeric"
+                            value={phone}
+                            onChange={handlePhoneChange}
+                            autoComplete="tel"
+                            placeholder={t.phonePlaceholder}
+                            className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-[#171717] outline-none focus:border-[#7134C2]"
+                        />
                     </label>
-                    <label className="text-sm font-medium">Email (необов’язково)
-                        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="name@example.com" className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-[#171717] outline-none focus:border-[#7134C2]" />
+
+                    <label className="text-sm font-medium">
+                        {t.emailLabel}
+                        <input
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            autoComplete="email"
+                            placeholder={t.emailPlaceholder}
+                            className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-[#171717] outline-none focus:border-[#7134C2]"
+                        />
                     </label>
                 </div>
-                {contactError && <p role="alert" className="text-sm text-red-600">{contactError}</p>}
+
+                {/* Блок предварительной AML-проверки под Obmify */}
+                <div className="rounded-2xl border border-purple-200/80 bg-purple-50/50 p-4 sm:p-5 space-y-3.5">
+                    <div className="flex items-start gap-2.5">
+                        <ShieldAlert className="w-5 h-5 text-[#7134C2] shrink-0 mt-0.5"/>
+                        <div className="text-xs text-neutral-700 leading-relaxed">
+                            <span className="font-bold text-[#171717] block mb-0.5">{t.amlBannerTitle}</span>
+                            {t.amlBannerDesc}{" "}
+                            <Link
+                                href="/aml-policy"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-semibold text-[#7134C2] hover:underline inline-flex items-center gap-0.5"
+                            >
+                                {t.amlPolicyLink}
+                            </Link>.
+                        </div>
+                    </div>
+
+                    <div className="space-y-2.5 pt-1 text-xs text-neutral-800">
+                        <label
+                            className="flex items-start gap-2.5 cursor-pointer p-2 rounded-lg hover:bg-white/70 transition-colors">
+                            <input
+                                type="radio"
+                                name="amlOption"
+                                value="passed"
+                                checked={amlOption === "passed"}
+                                onChange={() => setAmlOption("passed")}
+                                className="mt-0.5 accent-[#7134C2] w-4 h-4 cursor-pointer"
+                            />
+                            <span className="leading-snug">{t.amlOption1}</span>
+                        </label>
+
+                        <label
+                            className="flex items-start gap-2.5 cursor-pointer p-2 rounded-lg hover:bg-white/70 transition-colors">
+                            <input
+                                type="radio"
+                                name="amlOption"
+                                value="not_passed"
+                                checked={amlOption === "not_passed"}
+                                onChange={() => setAmlOption("not_passed")}
+                                className="mt-0.5 accent-[#7134C2] w-4 h-4 cursor-pointer"
+                            />
+                            <span className="leading-snug">{t.amlOption2}</span>
+                        </label>
+                    </div>
+                </div>
+
+                {/* Обязательный чекбокс согласия */}
+                <div className="pt-0.5">
+                    <label className="flex items-start gap-2.5 cursor-pointer text-xs text-neutral-700 select-none">
+                        <input
+                            type="checkbox"
+                            checked={termsAccepted}
+                            onChange={(e) => setTermsAccepted(e.target.checked)}
+                            className="mt-0.5 accent-[#7134C2] w-4 h-4 rounded cursor-pointer"
+                        />
+                        <span className="leading-relaxed">
+                            {t.termsConsentPre}{" "}
+                            <Link
+                                href="/terms"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-semibold text-[#7134C2] hover:underline"
+                            >
+                                {t.termsLink}
+                            </Link>{" "}
+                            {t.andText}{" "}
+                            <Link
+                                href="/aml-policy"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-semibold text-[#7134C2] hover:underline"
+                            >
+                                {t.amlPolicyLink}
+                            </Link>
+                            {t.termsConsentPost}
+                            <span className="text-red-600 font-bold ml-1">*</span>
+                        </span>
+                    </label>
+                </div>
+
+                {contactError && <p role="alert" className="text-sm text-red-600 font-medium">{contactError}</p>}
+                {warningNotice && (
+                    <div role="alert"
+                         className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-3.5 text-xs text-amber-800">
+                        <span className="font-semibold block mb-0.5">{t.attention}</span>
+                        {warningNotice}
+                    </div>
+                )}
 
                 {/* Action */}
                 <div>
@@ -252,7 +639,13 @@ export default function Calculator({
                         disabled={isSubmitting}
                         className="w-full py-4 rounded-xl bg-[#171717] text-[#F0F0F0] font-getvoip uppercase font-bold text-lg hover:bg-black transition-colors cursor-pointer disabled:opacity-60"
                     >
-                        {isSubmitting ? <span className="flex items-center justify-center gap-2"><Loader2 className="h-5 w-5 animate-spin" /> Надсилаємо…</span> : "НАДІСЛАТИ ЗАЯВКУ"}
+                        {isSubmitting ? (
+                            <span className="flex items-center justify-center gap-2">
+                                <Loader2 className="h-5 w-5 animate-spin"/> {t.submitting}
+                            </span>
+                        ) : (
+                            t.submitBtn
+                        )}
                     </button>
                 </div>
             </form>

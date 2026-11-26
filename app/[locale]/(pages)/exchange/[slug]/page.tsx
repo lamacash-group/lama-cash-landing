@@ -17,6 +17,9 @@ import {
 } from "@/components/shared/Icons";
 import {SectionHeading} from "@/components/shared/SectionHeading";
 import {getCanonicalUrl, getAlternateLanguages} from "@/lib/seo";
+import {getCalculatorConfig} from "@/lib/rates/calculator-config";
+
+export const dynamic = "force-dynamic";
 
 type Props = {
     params: Promise<{ locale: string; slug: string }>;
@@ -97,6 +100,8 @@ export default async function ExchangePage({params}: Props) {
     if (!config) {
         notFound();
     }
+
+    const calculatorConfig = await getCalculatorConfig();
 
     setRequestLocale(locale);
 
@@ -237,6 +242,7 @@ export default async function ExchangePage({params}: Props) {
                                     initialGetTicker={config.receiveCurrency}
                                     initialAmount={String(config.minAmount || 1000)}
                                     sourcePage="exchange"
+                                    calculatorConfig={calculatorConfig}
                                 />
                             </div>
                         </div>

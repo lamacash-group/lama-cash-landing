@@ -4,7 +4,21 @@ import { db } from "@/lib/db";
 import { currencies as fallbackCurrencies, locations as fallbackLocations } from "@/lib/data/calculator-mocks";
 import type { CalculatorConfig } from "@/lib/rates/calculator-types";
 import type { Currency, Location } from "@/lib/data/calculator-mocks";
+import {
+  DEFAULT_BASE_CATEGORIES,
+  type BaseCategoriesConfig,
+  type AssetCategory,
+} from "@/lib/rates/fee-calculator";
+
 export type { CalculatorConfig } from "@/lib/rates/calculator-types";
+
+function mapFallbackAssetCategory(ticker: string, category: string): AssetCategory {
+  const t = ticker.toUpperCase();
+  if (["USD", "EUR", "UAH", "PLN", "GBP", "CZK"].includes(t)) return "CASH";
+  if (["WISE", "REVOLUT", "PAYPAL", "PAYONEER", "SEPA", "ZEN", "MONOBANK"].includes(t)) return "PAYMENT";
+  if (category === "Банки" || category === "Платіжні системи") return "PAYMENT";
+  return "CRYPTO";
+}
 
 export function fallbackCalculatorConfig(): CalculatorConfig {
   const countryIds = new Map<string, string>();
@@ -22,24 +36,67 @@ export function fallbackCalculatorConfig(): CalculatorConfig {
       iconPath: location.iconPath,
     };
   });
+
   return {
-    currencies: fallbackCurrencies,
+    currencies: fallbackCurrencies.map((c) => ({
+      ...c,
+      assetCategory: mapFallbackAssetCategory(c.ticker, c.category),
+    })),
     locations,
     rules: [],
+    baseCategories: { ...DEFAULT_BASE_CATEGORIES },
   };
+}
+
+export async function getCalculatorBaseCategories(): Promise<BaseCategoriesConfig> {
+  try {
+    const categoriesSetting = await db.systemSetting.findUnique({
+      where: { key: "calculator_base_categories" },
+    });
+
+    let baseCategories: BaseCategoriesConfig = { ...DEFAULT_BASE_CATEGORIES };
+    if (categoriesSetting?.value && typeof categoriesSetting.value === "object") {
+      const v = categoriesSetting.value as Partial<BaseCategoriesConfig>;
+      baseCategories = {
+        CRYPTO_TO_CASH: typeof v.CRYPTO_TO_CASH === "number" ? Math.max(0, v.CRYPTO_TO_CASH) : DEFAULT_BASE_CATEGORIES.CRYPTO_TO_CASH,
+        CASH_TO_CRYPTO: typeof v.CASH_TO_CRYPTO === "number" ? Math.max(0, v.CASH_TO_CRYPTO) : DEFAULT_BASE_CATEGORIES.CASH_TO_CRYPTO,
+        CRYPTO_PAYMENT: typeof v.CRYPTO_PAYMENT === "number" ? Math.max(0, v.CRYPTO_PAYMENT) : DEFAULT_BASE_CATEGORIES.CRYPTO_PAYMENT,
+        CRYPTO_TO_CRYPTO: typeof v.CRYPTO_TO_CRYPTO === "number" ? Math.max(0, v.CRYPTO_TO_CRYPTO) : DEFAULT_BASE_CATEGORIES.CRYPTO_TO_CRYPTO,
+      };
+    }
+
+    return baseCategories;
+  } catch {
+    return { ...DEFAULT_BASE_CATEGORIES };
+  }
 }
 
 export async function getCalculatorConfig(): Promise<CalculatorConfig> {
   try {
-    const [currencies, locations, rules] = await Promise.all([
+    const [currencies, locations, rules, baseCategories] = await Promise.all([
       db.calculatorCurrency.findMany({ where: { isActive: true }, orderBy: { ticker: "asc" } }),
-      db.calculatorCity.findMany({ where: { isActive: true, country: { isActive: true } }, include: { country: true }, orderBy: [{ country: { name: "asc" } }, { name: "asc" }] }),
+      db.calculatorCity.findMany({
+        where: { isActive: true, country: { isActive: true } },
+        include: { country: true },
+        orderBy: [{ country: { name: "asc" } }, { name: "asc" }],
+      }),
       db.commissionRule.findMany({ where: { isActive: true }, orderBy: { updatedAt: "desc" } }),
+      getCalculatorBaseCategories(),
     ]);
+
     if (!currencies.length || !locations.length) return fallbackCalculatorConfig();
     const tickerById = new Map(currencies.map((currency) => [currency.id, currency.ticker]));
+
     return {
-      currencies: currencies.map((currency) => ({ id: currency.id, ticker: currency.ticker, name: currency.name, category: currency.category as Currency["category"], iconPlaceholderColor: currency.iconPlaceholderColor, iconPath: currency.iconPath ?? undefined })),
+      currencies: currencies.map((currency) => ({
+        id: currency.id,
+        ticker: currency.ticker,
+        name: currency.name,
+        category: currency.category as Currency["category"],
+        assetCategory: currency.assetCategory,
+        iconPlaceholderColor: currency.iconPlaceholderColor,
+        iconPath: currency.iconPath ?? undefined,
+      })),
       locations: locations.map((location) => ({
         id: location.id,
         city: location.name,
@@ -61,6 +118,7 @@ export async function getCalculatorConfig(): Promise<CalculatorConfig> {
         feePercent: rule.feePercent.toNumber(),
         isActive: rule.isActive,
       })),
+      baseCategories,
     };
   } catch (error) {
     console.warn("Calculator config unavailable; using static fallback", error instanceof Error ? error.message : "unknown");
@@ -69,11 +127,25 @@ export async function getCalculatorConfig(): Promise<CalculatorConfig> {
 }
 
 export async function getCalculatorAdminData() {
-  const [currencies, countries, cities, rules] = await Promise.all([
+  const [currencies, countries, cities, rules, baseCategories] = await Promise.all([
     db.calculatorCurrency.findMany({ orderBy: { ticker: "asc" } }),
     db.calculatorCountry.findMany({ orderBy: { name: "asc" } }),
-    db.calculatorCity.findMany({ include: { country: true }, orderBy: [{ country: { name: "asc" } }, { name: "asc" }] }),
-    db.commissionRule.findMany({ include: { currency: true, country: true, city: true, giveCurrency: true, getCurrency: true }, orderBy: { updatedAt: "desc" } }),
+    db.calculatorCity.findMany({
+      include: { country: true },
+      orderBy: [{ country: { name: "asc" } }, { name: "asc" }],
+    }),
+    db.commissionRule.findMany({
+      include: {
+        currency: true,
+        country: true,
+        city: true,
+        giveCurrency: true,
+        getCurrency: true,
+      },
+      orderBy: { updatedAt: "desc" },
+    }),
+    getCalculatorBaseCategories(),
   ]);
-  return { currencies, countries, cities, rules };
+
+  return { currencies, countries, cities, rules, baseCategories };
 }

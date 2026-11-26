@@ -1,17 +1,34 @@
 import type { Currency, Location } from "@/lib/data/calculator-mocks";
-import type { CommissionRuleSnapshot } from "@/lib/rates/fee-calculator";
+import type {
+  CommissionRuleSnapshot,
+  BaseCategoriesConfig,
+  AssetCategory,
+} from "@/lib/rates/fee-calculator";
 
-export type CalculatorCurrencyData = Currency;
-export type CalculatorLocationData = Location & { countryId?: string; countrySlug?: string };
+export type CalculatorCurrencyData = Currency & {
+  assetCategory?: AssetCategory;
+};
+
+export type CalculatorLocationData = Location & {
+  countryId?: string;
+  countrySlug?: string;
+};
 
 export type CalculatorConfig = {
   currencies: CalculatorCurrencyData[];
   locations: CalculatorLocationData[];
   rules: CommissionRuleSnapshot[];
+  baseCategories: BaseCategoriesConfig;
 };
 
 export type CalculatorAdminData = {
-  currencies: Array<{ id: string; ticker: string; name: string; isActive: boolean }>;
+  currencies: Array<{
+    id: string;
+    ticker: string;
+    name: string;
+    isActive: boolean;
+    assetCategory: AssetCategory;
+  }>;
   countries: Array<{ id: string; name: string; isActive: boolean }>;
   cities: Array<{ id: string; name: string; countryId: string; country: { name: string } }>;
   rules: Array<{
@@ -30,4 +47,5 @@ export type CalculatorAdminData = {
     giveCurrency: { ticker: string } | null;
     getCurrency: { ticker: string } | null;
   }>;
+  baseCategories: BaseCategoriesConfig;
 };

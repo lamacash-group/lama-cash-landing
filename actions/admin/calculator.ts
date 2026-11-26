@@ -1,76 +1,333 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/require-staff";
 import { writeAudit } from "@/lib/audit/audit-service";
-import { commissionRuleIdSchema, commissionRuleInputSchema, makeCommissionScopeKey } from "@/lib/validation/calculator";
+import {
+  commissionRuleIdSchema,
+  commissionRuleInputSchema,
+  makeCommissionScopeKey,
+  baseCategoriesSchema,
+  inlineCurrencyRowSchema,
+} from "@/lib/validation/calculator";
+import { isRedirectError } from "@/lib/auth/action-utils";
 
 function refreshCalculator() {
-  for (const locale of ["uk", "ru", "en"]) revalidatePath(`/${locale}/rates`);
+  for (const locale of ["uk", "ru", "en"]) {
+    revalidatePath(`/${locale}/rates`);
+    revalidatePath(`/${locale}`);
+    revalidatePath(`/rates`);
+  }
   revalidatePath("/admin/calculator");
 }
 
 async function validateScope(input: ReturnType<typeof commissionRuleInputSchema.parse>) {
-  if (input.cityId && !input.countryId) throw new Error("CITY_REQUIRES_COUNTRY");
-  if ((input.giveCurrencyId && !input.getCurrencyId) || (!input.giveCurrencyId && input.getCurrencyId)) throw new Error("PAIR_REQUIRES_BOTH_CURRENCIES");
-  if (input.side === "GIVE" && input.giveCurrencyId && input.currencyId !== input.giveCurrencyId) throw new Error("GIVE_CURRENCY_MISMATCH");
-  if (input.side === "GET" && input.getCurrencyId && input.currencyId !== input.getCurrencyId) throw new Error("GET_CURRENCY_MISMATCH");
+  if (input.cityId && !input.countryId) {
+    throw new Error("Для выбора города необходимо обязательно указать страну.");
+  }
+  if ((input.giveCurrencyId && !input.getCurrencyId) || (!input.giveCurrencyId && input.getCurrencyId)) {
+    throw new Error("Для правила по паре укажите обе валюты обмена.");
+  }
+  if (input.side === "GIVE" && input.giveCurrencyId && input.currencyId !== input.giveCurrencyId) {
+    throw new Error("Валюта правила для стороны «Отдаю» должна совпадать с первой валютой пары.");
+  }
+  if (input.side === "GET" && input.getCurrencyId && input.currencyId !== input.getCurrencyId) {
+    throw new Error("Валюта правила для стороны «Получаю» должна совпадать со второй валютой пары.");
+  }
   if (input.cityId) {
     const city = await db.calculatorCity.findUnique({ where: { id: input.cityId } });
-    if (!city || city.countryId !== input.countryId) throw new Error("CITY_COUNTRY_MISMATCH");
+    if (!city || city.countryId !== input.countryId) {
+      throw new Error("Выбранный город не относится к указанной стране.");
+    }
   }
 }
 
-export async function createCommissionRule(rawInput: unknown) {
-  const staff = await requireStaff();
-  const input = commissionRuleInputSchema.parse(rawInput);
-  await validateScope(input);
-  const scopeKey = makeCommissionScopeKey(input);
-  const existing = await db.commissionRule.findUnique({ where: { scopeKey } });
-  if (existing) throw new Error("COMMISSION_RULE_ALREADY_EXISTS");
-  const created = await db.commissionRule.create({
-    data: {
-      scopeKey,
+/**
+ * Обновление 4 базовых категорий
+ */
+export async function updateBaseCategories(rawInput: unknown) {
+  try {
+    const staff = await requireStaff();
+    const categories = baseCategoriesSchema.parse(rawInput);
+
+    const prevSetting = await db.systemSetting.findUnique({ where: { key: "calculator_base_categories" } });
+    await db.systemSetting.upsert({
+      where: { key: "calculator_base_categories" },
+      update: { value: categories, updatedById: staff.id },
+      create: { key: "calculator_base_categories", value: categories, updatedById: staff.id },
+    });
+
+    await writeAudit({
+      actorUserId: staff.id,
+      action: "BASE_CATEGORIES_UPDATED",
+      entityType: "SystemSetting",
+      entityId: "calculator_base_categories",
+      before: prevSetting?.value,
+      after: categories,
+    });
+
+    refreshCalculator();
+    return { ok: true, categories };
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+    if (error instanceof Error && (error.message === "UNAUTHORIZED" || error.message === "FORBIDDEN")) throw error;
+    throw new Error("Не удалось обновить базовые категории комиссий.");
+  }
+}
+
+/**
+ * Сохранение / сброс переопределения для валюты из Inline-таблицы (GIVE / GET)
+ */
+export async function saveInlineCurrencyRule(rawInput: unknown) {
+  try {
+    const staff = await requireStaff();
+    const input = inlineCurrencyRowSchema.parse(rawInput);
+
+    const countryId = input.countryId || null;
+    const cityId = input.cityId || null;
+
+    // Обработка GIVE
+    const giveScopeKey = makeCommissionScopeKey({
+      side: "GIVE",
       currencyId: input.currencyId,
-      side: input.side,
-      countryId: input.countryId ?? null,
-      cityId: input.cityId ?? null,
-      giveCurrencyId: input.giveCurrencyId ?? null,
-      getCurrencyId: input.getCurrencyId ?? null,
-      feePercent: input.feePercent,
-      createdById: staff.id,
-      updatedById: staff.id,
-    },
-  });
-  await writeAudit({ actorUserId: staff.id, action: "COMMISSION_RULE_CREATED", entityType: "CommissionRule", entityId: created.id, after: { ...input, scopeKey } });
-  refreshCalculator();
-  return { ok: true, id: created.id };
+      countryId,
+      cityId,
+      giveCurrencyId: null,
+      getCurrencyId: null,
+      feePercent: 0,
+    });
+
+    if (input.giveFeePercent === null || input.giveFeePercent === undefined) {
+      // Сброс переопределения (удаляем правило)
+      await db.commissionRule.deleteMany({ where: { scopeKey: giveScopeKey } });
+    } else {
+      await db.commissionRule.upsert({
+        where: { scopeKey: giveScopeKey },
+        update: { feePercent: input.giveFeePercent, isActive: true, updatedById: staff.id },
+        create: {
+          scopeKey: giveScopeKey,
+          currencyId: input.currencyId,
+          side: "GIVE",
+          countryId,
+          cityId,
+          feePercent: input.giveFeePercent,
+          createdById: staff.id,
+          updatedById: staff.id,
+        },
+      });
+    }
+
+    // Обработка GET
+    const getScopeKey = makeCommissionScopeKey({
+      side: "GET",
+      currencyId: input.currencyId,
+      countryId,
+      cityId,
+      giveCurrencyId: null,
+      getCurrencyId: null,
+      feePercent: 0,
+    });
+
+    if (input.getFeePercent === null || input.getFeePercent === undefined) {
+      await db.commissionRule.deleteMany({ where: { scopeKey: getScopeKey } });
+    } else {
+      await db.commissionRule.upsert({
+        where: { scopeKey: getScopeKey },
+        update: { feePercent: input.getFeePercent, isActive: true, updatedById: staff.id },
+        create: {
+          scopeKey: getScopeKey,
+          currencyId: input.currencyId,
+          side: "GET",
+          countryId,
+          cityId,
+          feePercent: input.getFeePercent,
+          createdById: staff.id,
+          updatedById: staff.id,
+        },
+      });
+    }
+
+    await writeAudit({
+      actorUserId: staff.id,
+      action: "INLINE_CURRENCY_RULES_SAVED",
+      entityType: "CalculatorCurrency",
+      entityId: input.currencyId,
+      after: { countryId, cityId, giveFeePercent: input.giveFeePercent, getFeePercent: input.getFeePercent },
+    });
+
+    refreshCalculator();
+    return { ok: true };
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+    if (error instanceof Error && (error.message === "UNAUTHORIZED" || error.message === "FORBIDDEN")) throw error;
+    throw new Error("Не удалось сохранить переопределения для валюты.");
+  }
+}
+
+/**
+ * Создание точечного правила (пара или одиночная валюта)
+ */
+export async function createCommissionRule(rawInput: unknown) {
+  try {
+    const staff = await requireStaff();
+    const parsedInput = commissionRuleInputSchema.safeParse(rawInput);
+    if (!parsedInput.success) {
+      throw new Error(parsedInput.error.issues[0]?.message || "Проверьте введённые параметры комиссии.");
+    }
+    const input = parsedInput.data;
+
+    await validateScope(input);
+    const scopeKey = makeCommissionScopeKey(input);
+
+    const existing = await db.commissionRule.findUnique({ where: { scopeKey } });
+    if (existing) {
+      throw new Error("Правило комиссии для такого сочетания уже существует.");
+    }
+
+    const created = await db.commissionRule.create({
+      data: {
+        scopeKey,
+        currencyId: input.currencyId,
+        side: input.side,
+        countryId: input.countryId ?? null,
+        cityId: input.cityId ?? null,
+        giveCurrencyId: input.giveCurrencyId ?? null,
+        getCurrencyId: input.getCurrencyId ?? null,
+        feePercent: input.feePercent,
+        createdById: staff.id,
+        updatedById: staff.id,
+      },
+    });
+
+    await writeAudit({
+      actorUserId: staff.id,
+      action: "COMMISSION_RULE_CREATED",
+      entityType: "CommissionRule",
+      entityId: created.id,
+      after: { ...input, scopeKey },
+    });
+
+    refreshCalculator();
+    return { ok: true, id: created.id };
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new Error("Правило комиссии для такого сочетания уже существует.");
+    }
+    if (error instanceof Error) {
+      if (error.message === "UNAUTHORIZED" || error.message === "FORBIDDEN") {
+        throw error;
+      }
+      throw new Error(error.message);
+    }
+    throw new Error("Не удалось создать правило комиссии.");
+  }
 }
 
 export async function updateCommissionRule(rawId: string, rawInput: unknown) {
-  const staff = await requireStaff();
-  const id = commissionRuleIdSchema.parse(rawId);
-  const input = commissionRuleInputSchema.parse(rawInput);
-  await validateScope(input);
-  const current = await db.commissionRule.findUnique({ where: { id } });
-  if (!current) throw new Error("COMMISSION_RULE_NOT_FOUND");
-  const scopeKey = makeCommissionScopeKey(input);
-  const conflict = await db.commissionRule.findFirst({ where: { scopeKey, NOT: { id } } });
-  if (conflict) throw new Error("COMMISSION_RULE_ALREADY_EXISTS");
-  const updated = await db.commissionRule.update({ where: { id }, data: { ...input, countryId: input.countryId ?? null, cityId: input.cityId ?? null, giveCurrencyId: input.giveCurrencyId ?? null, getCurrencyId: input.getCurrencyId ?? null, scopeKey, updatedById: staff.id } });
-  await writeAudit({ actorUserId: staff.id, action: "COMMISSION_RULE_UPDATED", entityType: "CommissionRule", entityId: id, before: current, after: updated });
-  refreshCalculator();
-  return { ok: true };
+  try {
+    const staff = await requireStaff();
+
+    const parsedId = commissionRuleIdSchema.safeParse(rawId);
+    if (!parsedId.success) {
+      throw new Error("Некорректный идентификатор правила.");
+    }
+    const id = parsedId.data;
+
+    const parsedInput = commissionRuleInputSchema.safeParse(rawInput);
+    if (!parsedInput.success) {
+      throw new Error(parsedInput.error.issues[0]?.message || "Проверьте введённые параметры комиссии.");
+    }
+    const input = parsedInput.data;
+
+    await validateScope(input);
+    const current = await db.commissionRule.findUnique({ where: { id } });
+    if (!current) throw new Error("Правило комиссии не найдено.");
+
+    const scopeKey = makeCommissionScopeKey(input);
+    const conflict = await db.commissionRule.findFirst({ where: { scopeKey, NOT: { id } } });
+    if (conflict) {
+      throw new Error("Правило комиссии для такого сочетания уже существует.");
+    }
+
+    const updated = await db.commissionRule.update({
+      where: { id },
+      data: {
+        ...input,
+        countryId: input.countryId ?? null,
+        cityId: input.cityId ?? null,
+        giveCurrencyId: input.giveCurrencyId ?? null,
+        getCurrencyId: input.getCurrencyId ?? null,
+        scopeKey,
+        updatedById: staff.id,
+      },
+    });
+
+    await writeAudit({
+      actorUserId: staff.id,
+      action: "COMMISSION_RULE_UPDATED",
+      entityType: "CommissionRule",
+      entityId: id,
+      before: current,
+      after: updated,
+    });
+
+    refreshCalculator();
+    return { ok: true };
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new Error("Правило комиссии для такого сочетания уже существует.");
+    }
+    if (error instanceof Error) {
+      if (error.message === "UNAUTHORIZED" || error.message === "FORBIDDEN") {
+        throw error;
+      }
+      throw new Error(error.message);
+    }
+    throw new Error("Не удалось обновить правило комиссии.");
+  }
 }
 
 export async function toggleCommissionRule(rawId: string) {
-  const staff = await requireStaff();
-  const id = commissionRuleIdSchema.parse(rawId);
-  const current = await db.commissionRule.findUnique({ where: { id } });
-  if (!current) throw new Error("COMMISSION_RULE_NOT_FOUND");
-  const updated = await db.commissionRule.update({ where: { id }, data: { isActive: !current.isActive, updatedById: staff.id } });
-  await writeAudit({ actorUserId: staff.id, action: updated.isActive ? "COMMISSION_RULE_ACTIVATED" : "COMMISSION_RULE_DEACTIVATED", entityType: "CommissionRule", entityId: id, before: { isActive: current.isActive }, after: { isActive: updated.isActive } });
-  refreshCalculator();
-  return { ok: true, isActive: updated.isActive };
+  try {
+    const staff = await requireStaff();
+
+    const parsedId = commissionRuleIdSchema.safeParse(rawId);
+    if (!parsedId.success) {
+      throw new Error("Некорректный идентификатор правила.");
+    }
+    const id = parsedId.data;
+
+    const current = await db.commissionRule.findUnique({ where: { id } });
+    if (!current) throw new Error("Правило комиссии не найдено.");
+
+    const updated = await db.commissionRule.update({
+      where: { id },
+      data: { isActive: !current.isActive, updatedById: staff.id },
+    });
+
+    await writeAudit({
+      actorUserId: staff.id,
+      action: updated.isActive ? "COMMISSION_RULE_ACTIVATED" : "COMMISSION_RULE_DEACTIVATED",
+      entityType: "CommissionRule",
+      entityId: id,
+      before: { isActive: current.isActive },
+      after: { isActive: updated.isActive },
+    });
+
+    refreshCalculator();
+    return { ok: true, isActive: updated.isActive };
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+    if (error instanceof Error) {
+      if (error.message === "UNAUTHORIZED" || error.message === "FORBIDDEN") {
+        throw error;
+      }
+      throw new Error(error.message);
+    }
+    throw new Error("Не удалось изменить активность правила комиссии.");
+  }
 }
