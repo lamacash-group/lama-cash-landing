@@ -4,7 +4,10 @@ export type AssetCategory = "CRYPTO" | "CASH" | "PAYMENT";
 export type BaseCategoryKey =
   | "CRYPTO_TO_CASH"
   | "CASH_TO_CRYPTO"
+  /** Крипта → платёжки/банки, а также прочие фиатные связки (наличные ↔ платёжки). */
   | "CRYPTO_PAYMENT"
+  /** Платёжки/банки → крипта: на рынке эта сторона заметно дороже обратной. */
+  | "PAYMENT_TO_CRYPTO"
   | "CRYPTO_TO_CRYPTO";
 
 export type BaseCategoriesConfig = Record<BaseCategoryKey, number>;
@@ -13,6 +16,7 @@ export const DEFAULT_BASE_CATEGORIES: BaseCategoriesConfig = {
   CRYPTO_TO_CASH: 1.5,
   CASH_TO_CRYPTO: 2.0,
   CRYPTO_PAYMENT: 2.5,
+  PAYMENT_TO_CRYPTO: 3.5,
   CRYPTO_TO_CRYPTO: 0.5,
 };
 
@@ -67,7 +71,10 @@ export function getBaseCategoryForPair(
   if (giveAssetCategory === "CRYPTO" && getAssetCategory === "CRYPTO") {
     return "CRYPTO_TO_CRYPTO";
   }
-  // Для связок CRYPTO <-> PAYMENT, а также фиатных/банковских переходов
+  if (giveAssetCategory === "PAYMENT" && getAssetCategory === "CRYPTO") {
+    return "PAYMENT_TO_CRYPTO";
+  }
+  // CRYPTO -> PAYMENT, а также фиатные/банковские переходы
   return "CRYPTO_PAYMENT";
 }
 
@@ -178,7 +185,7 @@ export type FeeCalculationResult = {
  * Единая чистая функция расчёта обмена с комиссией:
  * 1. Точное правило для пары (Город -> Страна -> Глобально)
  * 2. Явные переопределения валют из таблицы (GIVE / GET)
- * 3. 4 базовые категории направления
+ * 3. 5 базовых категорий направления
  */
 export function calculateExchangeWithFee(input: FeeCalculationInput): FeeCalculationResult {
   const rawGetAmount = (input.amount * input.giveRateInUsd) / input.getRateInUsd;
@@ -244,7 +251,7 @@ export function calculateExchangeWithFee(input: FeeCalculationInput): FeeCalcula
     };
   }
 
-  // 3. Fallback к 4 базовым категориям
+  // 3. Fallback к базовым категориям
   const giveCat = input.giveAssetCategory ?? "CRYPTO";
   const getCat = input.getAssetCategory ?? "CASH";
   const categoryKey = getBaseCategoryForPair(giveCat, getCat);

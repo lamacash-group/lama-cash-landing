@@ -57,11 +57,17 @@ export async function getCalculatorBaseCategories(): Promise<BaseCategoriesConfi
     let baseCategories: BaseCategoriesConfig = { ...DEFAULT_BASE_CATEGORIES };
     if (categoriesSetting?.value && typeof categoriesSetting.value === "object") {
       const v = categoriesSetting.value as Partial<BaseCategoriesConfig>;
+      const pick = (key: keyof BaseCategoriesConfig, fallback: number) =>
+        typeof v[key] === "number" ? Math.max(0, v[key]) : fallback;
+      const cryptoPayment = pick("CRYPTO_PAYMENT", DEFAULT_BASE_CATEGORIES.CRYPTO_PAYMENT);
       baseCategories = {
-        CRYPTO_TO_CASH: typeof v.CRYPTO_TO_CASH === "number" ? Math.max(0, v.CRYPTO_TO_CASH) : DEFAULT_BASE_CATEGORIES.CRYPTO_TO_CASH,
-        CASH_TO_CRYPTO: typeof v.CASH_TO_CRYPTO === "number" ? Math.max(0, v.CASH_TO_CRYPTO) : DEFAULT_BASE_CATEGORIES.CASH_TO_CRYPTO,
-        CRYPTO_PAYMENT: typeof v.CRYPTO_PAYMENT === "number" ? Math.max(0, v.CRYPTO_PAYMENT) : DEFAULT_BASE_CATEGORIES.CRYPTO_PAYMENT,
-        CRYPTO_TO_CRYPTO: typeof v.CRYPTO_TO_CRYPTO === "number" ? Math.max(0, v.CRYPTO_TO_CRYPTO) : DEFAULT_BASE_CATEGORIES.CRYPTO_TO_CRYPTO,
+        CRYPTO_TO_CASH: pick("CRYPTO_TO_CASH", DEFAULT_BASE_CATEGORIES.CRYPTO_TO_CASH),
+        CASH_TO_CRYPTO: pick("CASH_TO_CRYPTO", DEFAULT_BASE_CATEGORIES.CASH_TO_CRYPTO),
+        CRYPTO_PAYMENT: cryptoPayment,
+        // Настройка сохранена до разделения категорий: оставляем прежнюю общую ставку,
+        // чтобы цены не поменялись молча. Founder меняет её в /admin/calculator.
+        PAYMENT_TO_CRYPTO: pick("PAYMENT_TO_CRYPTO", cryptoPayment),
+        CRYPTO_TO_CRYPTO: pick("CRYPTO_TO_CRYPTO", DEFAULT_BASE_CATEGORIES.CRYPTO_TO_CRYPTO),
       };
     }
 

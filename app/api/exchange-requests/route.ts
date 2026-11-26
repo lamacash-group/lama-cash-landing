@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { REFERRAL_COOKIE_NAME, normalizeRefCode } from "@/lib/referral/referral";
 import { exchangeRequestSchema } from "@/lib/validation/exchange-request";
-import { getRateSnapshot } from "@/lib/rates/rate-service";
+import { getRateSnapshot, RatesUnavailableError } from "@/lib/rates/rate-service";
 import { createExchangeRequest, ReferralPartnerInfo } from "@/lib/requests/request-service";
 import { dispatchNewRequestNotification } from "@/lib/notifications/notification-dispatcher";
 import { writeAudit } from "@/lib/audit/audit-service";
@@ -95,6 +95,10 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ requestId: created.id, status: created.status, receivedAt: created.createdAt, notification }, { status: 201 });
   } catch (error) {
+    if (error instanceof RatesUnavailableError) {
+      console.warn("Exchange request rejected: no live rates", error.tickers);
+      return NextResponse.json({ error: { code: "RATES_UNAVAILABLE", message: "Курс временно недоступен. Попробуйте через минуту или напишите нам в Telegram." } }, { status: 503 });
+    }
     if (error instanceof z.ZodError) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Проверьте заполнение формы", fieldErrors: error.flatten().fieldErrors } }, { status: 400 });
     if (error instanceof Error && error.message.includes("Unique constraint")) return NextResponse.json({ error: { code: "DUPLICATE_SUBMIT", message: "Заявка с таким идентификатором уже существует" } }, { status: 409 });
     console.error("Public exchange request failed", error);

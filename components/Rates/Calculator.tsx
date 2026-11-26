@@ -12,7 +12,7 @@ import {useLocale} from "next-intl";
 const DEFAULT_RATES: Record<string, number> = {
     USD: 1,
     EUR: 1.08,
-    UAH: 0.024,
+    UAH: 1 / 47.5,
     USDT: 1,
     BTC: 95000,
     ETH: 2700,

@@ -111,6 +111,7 @@ async function main() {
         CRYPTO_TO_CASH: 1.5,
         CASH_TO_CRYPTO: 2.0,
         CRYPTO_PAYMENT: 2.5,
+        PAYMENT_TO_CRYPTO: 3.5,
         CRYPTO_TO_CRYPTO: 0.5,
     };
 

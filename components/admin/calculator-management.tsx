@@ -414,7 +414,7 @@ export function CalculatorManagement({ data }: { data: CalculatorAdminData }) {
           <div>
             <CardTitle className="text-white text-base flex items-center gap-2">
               <Layers className="h-4 w-4 text-[#41B4F2]" />
-              Четыре базовые категории
+              Пять базовых категорий
             </CardTitle>
             <p className="text-xs text-neutral-400 mt-1">
               Если для валюты или пары нет локального переопределения, автоматически применяется ставка направления:
@@ -426,7 +426,7 @@ export function CalculatorManagement({ data }: { data: CalculatorAdminData }) {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSaveBaseCategories} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
               <div className="rounded-xl border border-neutral-800 bg-neutral-950/60 p-3.5 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
@@ -484,12 +484,12 @@ export function CalculatorManagement({ data }: { data: CalculatorAdminData }) {
               <div className="rounded-xl border border-neutral-800 bg-neutral-950/60 p-3.5 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-neutral-300">Крипта ↔ Платёжки / Банки</span>
+                    <span className="text-xs font-semibold text-neutral-300">Крипта → Платёжки / Банки</span>
                     <span className="text-[10px] uppercase font-bold text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded">
                       PAY
                     </span>
                   </div>
-                  <p className="text-[11px] text-neutral-500 mt-1">Wise, Revolut, PayPal, SEPA</p>
+                  <p className="text-[11px] text-neutral-500 mt-1">USDT → Wise, Revolut, PayPal; а также наличные ↔ платёжки</p>
                 </div>
                 <div className="mt-3 flex items-center gap-2">
                   <Input
@@ -500,6 +500,33 @@ export function CalculatorManagement({ data }: { data: CalculatorAdminData }) {
                     value={baseCategories.CRYPTO_PAYMENT}
                     onChange={(e) => {
                       setBaseCategories({ ...baseCategories, CRYPTO_PAYMENT: Number(e.target.value) || 0 });
+                      setBaseCategoriesSaved(false);
+                    }}
+                    className="border-neutral-700 bg-neutral-900 text-white font-mono text-sm h-9"
+                  />
+                  <span className="text-sm font-semibold text-neutral-400">%</span>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-neutral-800 bg-neutral-950/60 p-3.5 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-neutral-300">Платёжки / Банки → Крипта</span>
+                    <span className="text-[10px] uppercase font-bold text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded">
+                      PAY
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500 mt-1">Wise, Revolut, PayPal → USDT/BTC/ETH</p>
+                </div>
+                <div className="mt-3 flex items-center gap-2">
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    value={baseCategories.PAYMENT_TO_CRYPTO}
+                    onChange={(e) => {
+                      setBaseCategories({ ...baseCategories, PAYMENT_TO_CRYPTO: Number(e.target.value) || 0 });
                       setBaseCategoriesSaved(false);
                     }}
                     className="border-neutral-700 bg-neutral-900 text-white font-mono text-sm h-9"

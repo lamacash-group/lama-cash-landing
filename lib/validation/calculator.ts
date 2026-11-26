@@ -28,6 +28,7 @@ export const baseCategoriesSchema = z.object({
   CRYPTO_TO_CASH: z.number().finite().min(0).max(100).multipleOf(0.01),
   CASH_TO_CRYPTO: z.number().finite().min(0).max(100).multipleOf(0.01),
   CRYPTO_PAYMENT: z.number().finite().min(0).max(100).multipleOf(0.01),
+  PAYMENT_TO_CRYPTO: z.number().finite().min(0).max(100).multipleOf(0.01),
   CRYPTO_TO_CRYPTO: z.number().finite().min(0).max(100).multipleOf(0.01),
 });
 

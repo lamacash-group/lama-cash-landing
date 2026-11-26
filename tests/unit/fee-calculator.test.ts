@@ -70,13 +70,23 @@ const testRules: CommissionRuleSnapshot[] = [
   },
 ];
 
-// --- ТЕСТЫ 4 БАЗОВЫХ КАТЕГОРИЙ ---
-test("4 base categories are resolved correctly based on asset types", () => {
+// --- ТЕСТЫ 5 БАЗОВЫХ КАТЕГОРИЙ ---
+test("5 base categories are resolved correctly based on asset types", () => {
   assert.equal(getBaseCategoryForPair("CRYPTO", "CASH"), "CRYPTO_TO_CASH");
   assert.equal(getBaseCategoryForPair("CASH", "CRYPTO"), "CASH_TO_CRYPTO");
   assert.equal(getBaseCategoryForPair("CRYPTO", "PAYMENT"), "CRYPTO_PAYMENT");
+  assert.equal(getBaseCategoryForPair("PAYMENT", "CRYPTO"), "PAYMENT_TO_CRYPTO");
   assert.equal(getBaseCategoryForPair("PAYMENT", "CASH"), "CRYPTO_PAYMENT");
   assert.equal(getBaseCategoryForPair("CRYPTO", "CRYPTO"), "CRYPTO_TO_CRYPTO");
+});
+
+test("payment -> crypto uses its own category fee, not the crypto -> payment one", () => {
+  const input = { amount: 1000, giveRateInUsd: 1, getRateInUsd: 1, rules: [] };
+  const sell = calculateExchangeWithFee({ ...input, giveCurrencyId: "USDT", getCurrencyId: "WISE", giveAssetCategory: "CRYPTO", getAssetCategory: "PAYMENT" });
+  const buy = calculateExchangeWithFee({ ...input, giveCurrencyId: "WISE", getCurrencyId: "USDT", giveAssetCategory: "PAYMENT", getAssetCategory: "CRYPTO" });
+  assert.equal(sell.feePercent, 2.5);
+  assert.equal(buy.feePercent, 3.5);
+  assert.equal(buy.categoryKey, "PAYMENT_TO_CRYPTO");
 });
 
 test("fallback to base category when no rules exist (no 0% accidental fee)", () => {

@@ -4,16 +4,31 @@ import { getEnv } from "@/lib/config/env";
 import { db } from "@/lib/db";
 import { calculateExchangeWithFee } from "@/lib/rates/fee-calculator";
 import { getCalculatorBaseCategories } from "@/lib/rates/calculator-config";
+import { WHITEBIT_TICKER_URL, parseCoinGeckoPrices, parseWhiteBitTicker } from "@/lib/rates/market-rates";
 import type {
   CommissionRuleSnapshot,
   BaseCategoriesConfig,
   AssetCategory,
 } from "@/lib/rates/fee-calculator";
 
+/**
+ * Только для отображения, пока не пришли живые курсы. Заявку по этим числам принять нельзя:
+ * getRateSnapshot бросает RatesUnavailableError для рыночных тикеров без живого курса.
+ */
 export const DEFAULT_RATES: Record<string, number> = {
-  USD: 1, EUR: 1.08, UAH: 0.024, USDT: 1, BTC: 95000, ETH: 2700,
+  USD: 1, EUR: 1.08, UAH: 1 / 47.5, USDT: 1, BTC: 95000, ETH: 2700,
   TRX: 0.25, WISE: 1, REVOLUT: 1, PAYPAL: 1, PAYONEER: 1,
 };
+
+/** Тикеры, курс которых берётся с рынка. Остальные (USD, USDT, платёжки в USD) привязаны к 1. */
+const MARKET_TICKERS = ["BTC", "ETH", "TRX", "UAH", "EUR"] as const;
+
+export class RatesUnavailableError extends Error {
+  constructor(public readonly tickers: string[]) {
+    super(`Live rates unavailable for ${tickers.join(", ")}`);
+    this.name = "RatesUnavailableError";
+  }
+}
 
 export type RateSnapshot = {
   pair: string;
@@ -32,89 +47,103 @@ function validRate(value: unknown): value is number {
 }
 
 /**
- * Последние успешно полученные от провайдеров курсы (per-ticker).
- * Если CoinGecko отдал 429 или open.er-api недоступен, берём их, а не захардкоженные
- * DEFAULT_RATES: иначе один запрос (например, /api/calculator-config) видит живой курс,
- * а следующий (POST заявки) видит ETH=2700, и проверка расхождения бесконечно отдаёт 409.
+ * Последние успешно полученные живые курсы (per-ticker, в памяти инстанса).
+ * Если провайдер временно недоступен, берём их, а не захардкоженные DEFAULT_RATES:
+ * иначе /api/calculator-config видит живой курс, а POST заявки видит ETH=2700,
+ * и проверка расхождения бесконечно отдаёт 409.
  */
 const LAST_GOOD_TTL_MS = 6 * 60 * 60 * 1000;
-const lastGoodRates = new Map<string, { value: number; at: number }>();
+const lastGoodRates = new Map<string, { value: number; at: number; source: string }>();
 
-function rememberRate(rates: Record<string, number>, ticker: string, value: unknown): boolean {
-  if (!validRate(value)) return false;
-  rates[ticker] = value;
-  lastGoodRates.set(ticker, { value, at: Date.now() });
-  return true;
+/** Как часто ходим к биржам. Калькулятор опрашивает сервер раз в 25 с, заявка сверяет курс с допуском 0,5%. */
+const MARKET_REVALIDATE_SECONDS = 60;
+
+async function fetchJson(url: string, revalidate: number): Promise<unknown> {
+  const response = await fetch(url, {
+    next: { revalidate },
+    signal: AbortSignal.timeout(8000),
+    headers: { accept: "application/json" },
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
 }
 
-function applyLastGood(rates: Record<string, number>, tickers: string[]): boolean {
-  let applied = false;
+async function tryProvider(name: string, load: () => Promise<Record<string, number>>): Promise<Record<string, number>> {
+  try {
+    return await load();
+  } catch (error) {
+    console.warn(`${name} unavailable; trying next source`, error instanceof Error ? error.message : "unknown");
+    return {};
+  }
+}
+
+export type ServerRates = {
+  rates: Record<string, number>;
+  /** Сводка для снапшота заявки, например "UAH:whitebit,BTC:whitebit,EUR:exchange-rate-api". */
+  source: string;
+  /** Откуда взят каждый рыночный тикер: имя провайдера, "<провайдер>(cached)" или "default". */
+  tickerSources: Record<string, string>;
+};
+
+/**
+ * Источники по приоритету:
+ * - BTC/ETH/TRX: WhiteBIT (пары к USDT) → CoinGecko → последний живой курс;
+ * - UAH: WhiteBIT, стакан USDT_UAH → последний живой курс. Официальный курс (НБУ, open.er-api)
+ *   сознательно не используется: он на 4–5% ниже рынка, и покупка USDT за гривну уходила в минус;
+ * - EUR: open.er-api → WhiteBIT USDT_EUR → последний живой курс.
+ * USDT, USD и платёжки (Wise, Revolut, PayPal, Payoneer) = 1 USD.
+ */
+export async function getServerRates(): Promise<ServerRates> {
+  const env = getEnv();
+
+  const [whitebit, coingecko, erApi] = await Promise.all([
+    tryProvider("WhiteBIT", async () => parseWhiteBitTicker(await fetchJson(WHITEBIT_TICKER_URL, MARKET_REVALIDATE_SECONDS))),
+    tryProvider("CoinGecko", async () => {
+      const keyQuery = env.COINGECKO_API_KEY ? `&x_cg_demo_api_key=${encodeURIComponent(env.COINGECKO_API_KEY)}` : "";
+      return parseCoinGeckoPrices(await fetchJson(
+        `https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether,tron&vs_currencies=usd${keyQuery}`,
+        600,
+      ));
+    }),
+    tryProvider("open.er-api", async (): Promise<Record<string, number>> => {
+      const data = await fetchJson("https://open.er-api.com/v6/latest/USD", 3600) as { rates?: Record<string, number> };
+      const eur = data.rates?.EUR;
+      return validRate(eur) ? { EUR: 1 / eur } : {};
+    }),
+  ]);
+
+  const chains: Record<(typeof MARKET_TICKERS)[number], Array<[string, Record<string, number>]>> = {
+    BTC: [["whitebit", whitebit], ["coingecko", coingecko]],
+    ETH: [["whitebit", whitebit], ["coingecko", coingecko]],
+    TRX: [["whitebit", whitebit], ["coingecko", coingecko]],
+    UAH: [["whitebit", whitebit]],
+    EUR: [["exchange-rate-api", erApi], ["whitebit", whitebit]],
+  };
+
+  const rates = { ...DEFAULT_RATES };
+  const tickerSources: Record<string, string> = {};
   const now = Date.now();
-  for (const ticker of tickers) {
+
+  for (const ticker of MARKET_TICKERS) {
+    const live = chains[ticker].find(([, values]) => validRate(values[ticker]));
+    if (live) {
+      const [source, values] = live;
+      rates[ticker] = values[ticker];
+      tickerSources[ticker] = source;
+      lastGoodRates.set(ticker, { value: values[ticker], at: now, source });
+      continue;
+    }
     const cached = lastGoodRates.get(ticker);
     if (cached && now - cached.at < LAST_GOOD_TTL_MS) {
       rates[ticker] = cached.value;
-      applied = true;
-    }
-  }
-  return applied;
-}
-
-const CRYPTO_TICKERS = ["USDT", "BTC", "ETH", "TRX"];
-const FIAT_TICKERS = ["EUR", "UAH"];
-
-export async function getServerRates(): Promise<{ rates: Record<string, number>; source: string }> {
-  const env = getEnv();
-  const rates = { ...DEFAULT_RATES };
-  let cryptoSource = "fallback";
-  let fiatSource = "fallback";
-
-  try {
-    const apiKey = env.COINGECKO_API_KEY;
-    const keyQuery = apiKey ? `&x_cg_demo_api_key=${encodeURIComponent(apiKey)}` : "";
-    const cryptoResponse = await fetch(
-      `https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether,tron&vs_currencies=usd${keyQuery}`,
-      { next: { revalidate: 600 } },
-    );
-    if (cryptoResponse.ok) {
-      const crypto = await cryptoResponse.json() as Record<string, { usd?: number }>;
-      const results = [
-        rememberRate(rates, "USDT", crypto.tether?.usd),
-        rememberRate(rates, "BTC", crypto.bitcoin?.usd),
-        rememberRate(rates, "ETH", crypto.ethereum?.usd),
-        rememberRate(rates, "TRX", crypto.tron?.usd),
-      ];
-      if (results.some(Boolean)) cryptoSource = "coingecko";
+      tickerSources[ticker] = `${cached.source}(cached)`;
     } else {
-      console.warn(`CoinGecko responded ${cryptoResponse.status}; using last known rates`);
+      tickerSources[ticker] = "default";
     }
-  } catch (error) {
-    console.warn("CoinGecko unavailable; using last known rates", error instanceof Error ? error.message : "unknown");
   }
 
-  try {
-    const fiatResponse = await fetch("https://open.er-api.com/v6/latest/USD", { next: { revalidate: 600 } });
-    if (fiatResponse.ok) {
-      const fiat = await fiatResponse.json() as { rates?: Record<string, number> };
-      const eur = fiat.rates?.EUR;
-      const uah = fiat.rates?.UAH;
-      const results = [
-        validRate(eur) && rememberRate(rates, "EUR", 1 / eur),
-        validRate(uah) && rememberRate(rates, "UAH", 1 / uah),
-      ];
-      if (results.some(Boolean)) fiatSource = "exchange-rate-api";
-    } else {
-      console.warn(`open.er-api responded ${fiatResponse.status}; using last known rates`);
-    }
-  } catch (error) {
-    console.warn("open.er-api unavailable; using last known rates", error instanceof Error ? error.message : "unknown");
-  }
-
-  // Провайдер не ответил: подставляем последние живые курсы (если есть), а не захардкоженные.
-  if (cryptoSource === "fallback" && applyLastGood(rates, CRYPTO_TICKERS)) cryptoSource = "coingecko(cached)";
-  if (fiatSource === "fallback" && applyLastGood(rates, FIAT_TICKERS)) fiatSource = "exchange-rate-api(cached)";
-
-  return { rates, source: `${cryptoSource}+${fiatSource}` };
+  const source = MARKET_TICKERS.map((ticker) => `${ticker}:${tickerSources[ticker]}`).join(",");
+  return { rates, source, tickerSources };
 }
 
 export async function getActiveCommissionRules(): Promise<CommissionRuleSnapshot[]> {
@@ -177,7 +206,7 @@ export async function getRateSnapshot(
   amount: number,
   location?: { countryId?: string | null; cityId?: string | null }
 ) {
-  const [{ rates, source }, rules, currencyRecords, baseCategories] = await Promise.all([
+  const [{ rates, source, tickerSources }, rules, currencyRecords, baseCategories] = await Promise.all([
     getServerRates(),
     getActiveCommissionRules(),
     db.calculatorCurrency.findMany({
@@ -186,6 +215,10 @@ export async function getRateSnapshot(
     }).catch(() => []),
     getCalculatorBaseCategories(),
   ]);
+
+  // Захардкоженный курс годится для витрины, но не для заявки: по нему можно продать дешевле рынка.
+  const missing = [giveCurrency, getCurrency].filter((ticker) => tickerSources[ticker] === "default");
+  if (missing.length) throw new RatesUnavailableError(missing);
 
   const giveRec = currencyRecords.find((currency) => currency.ticker === giveCurrency);
   const getRec = currencyRecords.find((currency) => currency.ticker === getCurrency);
