@@ -23,7 +23,8 @@ export default function DashboardRootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`dark ${rubik.variable} h-full antialiased`}>
+    // suppressHydrationWarning: расширения браузера (LanguageTool, Grammarly...) дописывают атрибуты в <html>.
+    <html lang="en" className={`dark ${rubik.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full bg-neutral-950 text-neutral-100 font-rubik flex flex-col">
         {children}
         <Toaster richColors position="top-right" />

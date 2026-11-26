@@ -1,29 +1,32 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AlertCircle, Lock, Mail, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, Lock, Mail, Loader2, ShieldCheck, Info } from "lucide-react";
+import { loginWithCredentialsAction } from "@/actions/admin/auth";
 
 interface LoginFormProps {
   initialError?: string;
+  initialReason?: string;
   callbackUrl: string;
   isGoogleConfigured: boolean;
 }
 
-export function LoginForm({ initialError, callbackUrl, isGoogleConfigured }: LoginFormProps) {
-  const router = useRouter();
+export function LoginForm({ initialError, initialReason, callbackUrl, isGoogleConfigured }: LoginFormProps) {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [isCredentialsLoading, setIsCredentialsLoading] = React.useState(false);
+  const [isCredentialsLoading, startCredentialsTransition] = React.useTransition();
   const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
 
   const [errorMessage, setErrorMessage] = React.useState<string | null>(() => {
+    if (initialReason === "session_expired") {
+      return null;
+    }
     if (initialError === "AccessDenied") {
-       return "Access denied: invalid or inactive staff account.";
+      return "Access denied: invalid or inactive staff account.";
     }
     if (initialError === "CredentialsSignin") {
       return "Invalid email or password.";
@@ -36,30 +39,30 @@ export function LoginForm({ initialError, callbackUrl, isGoogleConfigured }: Log
 
   const isAnyLoading = isCredentialsLoading || isGoogleLoading;
 
-  const handleCredentialsSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleCredentialsSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage(null);
-    setIsCredentialsLoading(true);
 
-    try {
-      const result = await signIn("credentials", {
-        email: email.trim().toLowerCase(),
-        password,
-        redirect: false,
-      });
+    const formData = new FormData(e.currentTarget);
+    formData.set("email", email.trim().toLowerCase());
+    formData.set("password", password);
 
-      if (!result || result.error) {
-         setErrorMessage("Invalid email or password.");
-        setIsCredentialsLoading(false);
-        return;
+    startCredentialsTransition(async () => {
+      try {
+        const result = await loginWithCredentialsAction(null, formData);
+        if (result?.error) {
+          setErrorMessage(result.error);
+          return;
+        }
+
+        if (result?.success) {
+          const targetUrl = callbackUrl && callbackUrl.startsWith("/") ? callbackUrl : "/admin";
+          window.location.assign(targetUrl);
+        }
+      } catch {
+        setErrorMessage("An unexpected error occurred during sign in.");
       }
-
-      router.push(callbackUrl);
-      router.refresh();
-    } catch {
-      setErrorMessage("An unexpected error occurred during sign in.");
-      setIsCredentialsLoading(false);
-    }
+    });
   };
 
   const handleGoogleSignIn = async () => {
@@ -91,6 +94,13 @@ export function LoginForm({ initialError, callbackUrl, isGoogleConfigured }: Log
       </CardHeader>
 
       <CardContent className="space-y-5">
+        {initialReason === "session_expired" && !errorMessage && (
+          <div className="p-3 rounded-lg bg-amber-950/40 border border-amber-800/50 flex items-start gap-2.5 text-xs text-amber-300 animate-in fade-in">
+            <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <span>Сессия завершена или доступ был отозван. Пожалуйста, войдите снова.</span>
+          </div>
+        )}
+
         {errorMessage && (
           <div className="p-3 rounded-lg bg-red-950/40 border border-red-800/50 flex items-start gap-2.5 text-xs text-red-300 animate-in fade-in">
             <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
@@ -160,6 +170,7 @@ export function LoginForm({ initialError, callbackUrl, isGoogleConfigured }: Log
             </label>
             <Input
               id="email"
+              name="email"
               type="email"
               placeholder="manager@lama.cash"
               aria-label="email"
@@ -182,6 +193,7 @@ export function LoginForm({ initialError, callbackUrl, isGoogleConfigured }: Log
             </label>
             <Input
               id="password"
+              name="password"
               type="password"
               placeholder="••••••••"
               aria-label="password"

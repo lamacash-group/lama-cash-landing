@@ -22,6 +22,11 @@ export function SettingsForm({ initialThreshold }: { initialThreshold: number })
       setMessage("Порог риска обновлён.");
       router.refresh();
     } catch (error) {
+      if (error instanceof Error && error.message === "UNAUTHORIZED") {
+        setMessage("Сессия завершена. Перенаправляем на вход...");
+        window.location.assign("/admin/login?reason=session_expired");
+        return;
+      }
       setMessage(error instanceof Error ? error.message : "Не удалось сохранить настройку");
     } finally {
       setBusy(false);

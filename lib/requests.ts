@@ -40,6 +40,8 @@ export async function getRequests(filters: RequestFilters = {}) {
     getAmount: request.getAmount.toString(),
     rateValue: request.rateValue.toString(),
     amlRiskPercent: request.amlRiskPercent?.toString() ?? null,
+    partnerCommissionPercent: request.partnerCommissionPercent?.toString() ?? null,
+    partnerRewardAmount: request.partnerRewardAmount?.toString() ?? null,
     riskColor: getRiskColor(request.amlRiskPercent?.toNumber(), threshold),
     threshold,
   }));
@@ -52,6 +54,7 @@ export async function getRequestById(id: string) {
     include: {
       assignedTo: { select: { id: true, name: true, email: true } },
       founderOverrideBy: { select: { id: true, name: true, email: true } },
+      partner: { select: { id: true, name: true, code: true } },
       amlChecks: { orderBy: { createdAt: "desc" }, take: 20, include: { checkedBy: { select: { name: true, email: true } } } },
     },
   });
@@ -62,6 +65,8 @@ export async function getRequestById(id: string) {
     getAmount: request.getAmount.toString(),
     rateValue: request.rateValue.toString(),
     amlRiskPercent: request.amlRiskPercent?.toString() ?? null,
+    partnerCommissionPercent: request.partnerCommissionPercent?.toString() ?? null,
+    partnerRewardAmount: request.partnerRewardAmount?.toString() ?? null,
     threshold,
     amlChecks: request.amlChecks.map((check) => ({ ...check, riskPercent: check.riskPercent?.toString() ?? null })),
   };

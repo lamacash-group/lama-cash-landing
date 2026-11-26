@@ -28,11 +28,14 @@ type RequestDetails = {
   assignedTo: { name: string; email: string } | null;
   founderOverrideBy: { name: string } | null;
   founderOverrideReason: string | null;
-  threshold: number;
   attentionReasons: unknown;
+  threshold: number;
   requiresAttention: boolean;
   amlChecks: Array<{ id: string; provider: string; status: string; riskPercent: string | null; createdAt: Date; checkedBy: { name: string } | null; errorCode: string | null }>;
   rateSnapshot: unknown;
+  partner?: { id: string; name: string; code: string } | null;
+  referralCode?: string | null;
+  partnerRewardAmount?: string | null;
 };
 
 export function RequestDetailForm({ request, isFounder }: { request: RequestDetails; isFounder: boolean }) {
@@ -54,6 +57,11 @@ export function RequestDetailForm({ request, isFounder }: { request: RequestDeta
       setMessage("Сохранено");
       router.refresh();
     } catch (error) {
+      if (error instanceof Error && error.message === "UNAUTHORIZED") {
+        setMessage("Сессия завершена. Перенаправляем на вход...");
+        window.location.assign("/admin/login?reason=session_expired");
+        return;
+      }
       setMessage(error instanceof Error ? error.message : "Операция не выполнена");
     } finally {
       setBusy(null);
@@ -65,7 +73,14 @@ export function RequestDetailForm({ request, isFounder }: { request: RequestDeta
   const attentionText = Array.isArray(request.attentionReasons)
     ? request.attentionReasons.map(String).join(", ")
     : "проверьте данные";
-  const rateSnapshot = request.rateSnapshot && typeof request.rateSnapshot === "object" ? request.rateSnapshot as { feePercent?: number; feeSources?: string[]; feeRuleIds?: string[] } : {};
+  const rateSnapshot = request.rateSnapshot && typeof request.rateSnapshot === "object" ? request.rateSnapshot as { feePercent?: number; feeSources?: string[]; feeRuleIds?: string[]; clientAmlPrecheck?: string; clientTermsAccepted?: boolean } : {};
+
+  const clientAmlPrecheckLabel =
+    rateSnapshot.clientAmlPrecheck === "passed"
+      ? "Підтверджено клієнтом (упевнений у чистоті)"
+      : rateSnapshot.clientAmlPrecheck === "not_passed"
+      ? "Попередньо не пройдено (погоджено на KYC при високому ризику)"
+      : "Не вказано";
 
   return <div className="space-y-6">
     {message && <div role="status" className="rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-3 text-sm text-neutral-200">{message}</div>}
@@ -75,6 +90,22 @@ export function RequestDetailForm({ request, isFounder }: { request: RequestDeta
       <Info label="Email" value={request.email ?? "—"} />
       <Info label="Назначен" value={request.assignedTo ? `${request.assignedTo.name} (${request.assignedTo.email})` : "Не назначен"} />
       <Info label="Комиссия на момент заявки" value={`${Number(rateSnapshot.feePercent ?? 0).toFixed(2)}% · ${(rateSnapshot.feeSources ?? []).join(" + ") || "DEFAULT"}`} />
+      <Info label="Попередній AML-статус клієнта" value={clientAmlPrecheckLabel} />
+      {(request.partner || request.referralCode) && (
+        <div className="sm:col-span-2 rounded-lg border border-cyan-800/50 bg-cyan-950/20 p-3">
+          <div className="text-xs uppercase tracking-wide text-cyan-400 font-semibold">Партнёр / Источник</div>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-neutral-200">
+            <span className="inline-flex items-center rounded-full bg-cyan-950 px-2.5 py-0.5 text-xs font-medium text-cyan-300 border border-cyan-700/60">
+              {request.partner ? `${request.partner.name} (${request.partner.code})` : request.referralCode}
+            </span>
+            {request.partnerRewardAmount && (
+              <span className="text-xs text-neutral-300">
+                Вознаграждение: <strong className="text-white">{request.partnerRewardAmount} {request.giveCurrency}</strong>
+              </span>
+            )}
+          </div>
+        </div>
+      )}
     </div>
 
     <section className="rounded-xl border border-neutral-800 bg-neutral-950/50 p-4">
@@ -103,7 +134,7 @@ export function RequestDetailForm({ request, isFounder }: { request: RequestDeta
 
     <section className="flex flex-wrap gap-3 rounded-xl border border-neutral-800 bg-neutral-950/50 p-4">
       {request.status === "NEW" && <Button disabled={Boolean(busy)} onClick={() => run("claim", () => claimRequest(request.id))}>{busy === "claim" && <Loader2 className="animate-spin" />}Взять в работу</Button>}
-      {request.status !== "COMPLETED" && request.status !== "REJECTED" && <Button disabled={Boolean(busy) || highRisk && !request.founderOverrideBy} onClick={() => run("complete", () => completeRequest(request.id))}>{busy === "complete" && <Loader2 className="animate-spin" />}Выполнена</Button>}
+      {request.status !== "COMPLETED" && request.status !== "REJECTED" && <Button disabled={Boolean(busy) || (highRisk && !request.founderOverrideBy)} onClick={() => run("complete", () => completeRequest(request.id))}>{busy === "complete" && <Loader2 className="animate-spin" />}Выполнена</Button>}
       {isFounder && highRisk && !request.founderOverrideBy && <Button variant="outline" disabled={Boolean(busy) || reason.trim().length < 3} onClick={() => run("override", () => overrideHighRisk(request.id, reason))}>{busy === "override" && <Loader2 className="animate-spin" />}Разрешить высокий риск</Button>}
       {request.status !== "COMPLETED" && request.status !== "REJECTED" && <div className="flex min-w-[280px] flex-1 gap-2"><Input value={reason} onChange={(event) => setReason(event.target.value)} placeholder={isFounder && highRisk ? "Причина override / отклонения" : "Причина отклонения"} /><Button variant="destructive" disabled={Boolean(busy) || reason.trim().length < 3} onClick={() => run("reject", () => rejectRequest(request.id, reason))}>Отклонить</Button></div>}
     </section>

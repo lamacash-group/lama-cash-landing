@@ -1,6 +1,8 @@
-import { auth } from "@/auth";
 import { redirect } from "next/navigation";
+import { verifyCurrentStaff } from "@/lib/auth/require-staff";
 import { LoginForm } from "./login-form";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Manager Login | LAMA CASH",
@@ -14,12 +16,12 @@ export const metadata = {
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string; error?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; error?: string; reason?: string }>;
 }) {
-  const session = await auth();
+  const staffCheck = await verifyCurrentStaff();
 
-  // If already logged in, redirect directly to admin dashboard
-  if (session?.user) {
+  // Redirect to dashboard only if there is a currently active and non-revoked staff session
+  if (staffCheck.ok) {
     redirect("/admin");
   }
 
@@ -35,6 +37,7 @@ export default async function AdminLoginPage({
       <div className="w-full max-w-md">
         <LoginForm
           initialError={resolvedSearchParams?.error}
+          initialReason={resolvedSearchParams?.reason}
           callbackUrl={resolvedSearchParams?.callbackUrl ?? "/admin"}
           isGoogleConfigured={isGoogleConfigured}
         />
