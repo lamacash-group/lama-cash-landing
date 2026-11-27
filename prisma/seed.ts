@@ -69,6 +69,8 @@ async function main() {
                 slug: `${location.country.toLowerCase().replace(/\s+/g, "-")}-${location.city.toLowerCase().replace(/\s+/g, "-")}`,
                 name: location.city,
                 countryId,
+                // Код Obmify ставим только при создании: в админке его могли поменять.
+                exchangeCode: location.exchangeCode ?? null,
             },
         });
     }
@@ -84,7 +86,10 @@ async function main() {
                 iconPlaceholderColor: currency.iconPlaceholderColor,
                 iconPath: currency.iconPath,
                 isActive: true,
+                ...(currency.rateTicker ? {rateTicker: currency.rateTicker} : {}),
+                ...(currency.network ? {network: currency.network} : {}),
             },
+            // Код Obmify, лимиты и резервы задаются при создании и дальше живут в /admin/calculator.
             create: {
                 ticker: currency.ticker,
                 name: currency.name,
@@ -92,6 +97,9 @@ async function main() {
                 assetCategory,
                 iconPlaceholderColor: currency.iconPlaceholderColor,
                 iconPath: currency.iconPath,
+                rateTicker: currency.rateTicker ?? null,
+                network: currency.network ?? null,
+                exchangeCode: currency.exchangeCode ?? null,
             },
         });
     }

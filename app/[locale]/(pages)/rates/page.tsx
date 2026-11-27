@@ -4,11 +4,13 @@ import {Metadata} from "next";
 import {setRequestLocale} from "next-intl/server";
 import {getCanonicalUrl, getAlternateLanguages} from "@/lib/seo";
 import {getCalculatorConfig} from "@/lib/rates/calculator-config";
+import {resolveCalculatorPreset} from "@/lib/rates/currency-codes";
 
 export const dynamic = "force-dynamic";
 
 type Props = {
     params: Promise<{ locale: string }>;
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export function generateStaticParams() {
@@ -68,10 +70,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
 }
 
-export default async function CalculatorPage() {
-    const calculatorConfig = await getCalculatorConfig();
+export default async function CalculatorPage({params, searchParams}: Props) {
+    const {locale} = await params;
+    setRequestLocale(locale);
+    const [calculatorConfig, query] = await Promise.all([getCalculatorConfig(), searchParams]);
+
+    // Переход с Obmify: ?from=USDTTRC20&to=CASHUSD_C_KIEV&amount=1000&ref=obmify
+    // (ref обрабатывают proxy.ts и ReferralTracker, здесь только направление, город и сумма).
+    const preset = resolveCalculatorPreset(query, calculatorConfig.currencies, calculatorConfig.locations);
 
     return (
-        <RatesHero calculatorConfig={calculatorConfig} />
+        <RatesHero
+            calculatorConfig={calculatorConfig}
+            initialGiveTicker={preset.giveTicker}
+            initialGetTicker={preset.getTicker}
+            initialLocationId={preset.locationId}
+            initialAmount={preset.amount}
+        />
     );
 }

@@ -28,9 +28,22 @@ export type CalculatorAdminData = {
     name: string;
     isActive: boolean;
     assetCategory: AssetCategory;
+    rateTicker: string | null;
+    network: string | null;
+    exchangeCode: string | null;
+    minAmount: number | null;
+    maxAmount: number | null;
+    reserve: number | null;
   }>;
   countries: Array<{ id: string; name: string; isActive: boolean }>;
-  cities: Array<{ id: string; name: string; countryId: string; country: { name: string } }>;
+  cities: Array<{
+    id: string;
+    name: string;
+    countryId: string;
+    exchangeCode: string | null;
+    isActive: boolean;
+    country: { name: string };
+  }>;
   rules: Array<{
     id: string;
     currencyId: string;

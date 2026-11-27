@@ -10,18 +10,26 @@ export default async function AdminCalculatorPage() {
   const raw = await getCalculatorAdminData();
 
   const data: CalculatorAdminData = {
-    currencies: raw.currencies.map(({ id, ticker, name, isActive, assetCategory }) => ({
-      id,
-      ticker,
-      name,
-      isActive,
-      assetCategory,
+    currencies: raw.currencies.map((currency) => ({
+      id: currency.id,
+      ticker: currency.ticker,
+      name: currency.name,
+      isActive: currency.isActive,
+      assetCategory: currency.assetCategory,
+      rateTicker: currency.rateTicker,
+      network: currency.network,
+      exchangeCode: currency.exchangeCode,
+      minAmount: currency.minAmount?.toNumber() ?? null,
+      maxAmount: currency.maxAmount?.toNumber() ?? null,
+      reserve: currency.reserve?.toNumber() ?? null,
     })),
     countries: raw.countries.map(({ id, name, isActive }) => ({ id, name, isActive })),
-    cities: raw.cities.map(({ id, name, countryId, country }) => ({
+    cities: raw.cities.map(({ id, name, countryId, exchangeCode, isActive, country }) => ({
       id,
       name,
       countryId,
+      exchangeCode,
+      isActive,
       country: { name: country.name },
     })),
     rules: raw.rules.map((rule) => ({
@@ -48,7 +56,7 @@ export default async function AdminCalculatorPage() {
       <div>
         <h1 className="text-2xl font-bold text-white">Комиссии калькулятора</h1>
         <p className="mt-1 text-sm text-neutral-400">
-          Управление базовыми категориями, таблицей валют и точечными правилами обмена.
+          Базовые категории, таблица валют, точечные правила пар, а также сети, коды Obmify, лимиты и резервы.
         </p>
       </div>
 

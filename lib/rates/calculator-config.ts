@@ -34,6 +34,7 @@ export function fallbackCalculatorConfig(): CalculatorConfig {
       category: location.category,
       iconPlaceholderColor: location.iconPlaceholderColor,
       iconPath: location.iconPath,
+      exchangeCode: location.exchangeCode,
     };
   });
 
@@ -102,6 +103,12 @@ export async function getCalculatorConfig(): Promise<CalculatorConfig> {
         assetCategory: currency.assetCategory,
         iconPlaceholderColor: currency.iconPlaceholderColor,
         iconPath: currency.iconPath ?? undefined,
+        rateTicker: currency.rateTicker ?? undefined,
+        network: currency.network ?? undefined,
+        exchangeCode: currency.exchangeCode ?? undefined,
+        minAmount: currency.minAmount?.toNumber() ?? null,
+        maxAmount: currency.maxAmount?.toNumber() ?? null,
+        reserve: currency.reserve?.toNumber() ?? null,
       })),
       locations: locations.map((location) => ({
         id: location.id,
@@ -112,6 +119,7 @@ export async function getCalculatorConfig(): Promise<CalculatorConfig> {
         category: location.country.category as Location["category"],
         iconPlaceholderColor: location.country.iconPlaceholderColor,
         iconPath: location.country.iconPath ?? undefined,
+        exchangeCode: location.exchangeCode ?? undefined,
       })),
       rules: rules.map((rule) => ({
         id: rule.id,

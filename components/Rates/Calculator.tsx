@@ -6,6 +6,8 @@ import {LocationSelector} from "@/components/Rates/LocationSelector";
 import {ChevronDown, CheckCircle2, Loader2, ShieldAlert} from "lucide-react";
 import type {CalculatorConfig, CalculatorCurrencyData, CalculatorLocationData} from "@/lib/rates/calculator-types";
 import {calculateExchangeWithFee} from "@/lib/rates/fee-calculator";
+import {currencyLabel, findCurrencyByCode, rateKeyOf} from "@/lib/rates/currency-codes";
+import {checkAmountLimits, effectiveRate, resolvePairLimits, roundLimit} from "@/lib/rates/limits";
 import {Link} from "@/app/i18n/navigation";
 import {useLocale} from "next-intl";
 
@@ -28,6 +30,8 @@ export interface CalculatorProps {
     initialGetTicker?: string;
     initialCityName?: string;
     initialCitySlug?: string;
+    /** id города из конфига (приходит из GET-параметров /rates). Приоритетнее initialCityName. */
+    initialLocationId?: string;
     initialAmount?: string;
     variant?: "page" | "card";
     className?: string;
@@ -37,10 +41,17 @@ export interface CalculatorProps {
 
 function findCurrency(ticker: string | undefined, currencies: CalculatorCurrencyData[]): CalculatorCurrencyData | undefined {
     if (!ticker) return undefined;
+    const byCode = findCurrencyByCode(ticker, currencies);
+    if (byCode) return byCode;
+    // "USDTTRC20" содержит и "USD", и "USDT": берём самое длинное совпадение
     const clean = ticker.toUpperCase().trim();
-    const exact = currencies.find((c) => c.ticker.toUpperCase() === clean);
-    if (exact) return exact;
-    return currencies.find((c) => clean.includes(c.ticker.toUpperCase()));
+    return currencies
+        .filter((c) => clean.includes(rateKeyOf(c)))
+        .sort((a, b) => rateKeyOf(b).length - rateKeyOf(a).length)[0];
+}
+
+function formatLimit(value: number): string {
+    return value.toLocaleString("en-US", {maximumFractionDigits: 8}).replace(/,/g, " ");
 }
 
 function findLocation(cityName: string | undefined, locations: CalculatorLocationData[]): CalculatorLocationData | undefined {
@@ -85,7 +96,13 @@ const uiTexts = {
             amlOption: "Оберіть один із варіантів попередньої AML-перевірки.",
             terms: "Необхідно підтвердити згоду з Правилами сервісу та Політикою KYC/AML.",
             network: "Помилка з’єднання. Перевірте інтернет і спробуйте ще раз.",
-        }
+            belowMin: "Мінімальна сума обміну: {limit}.",
+            aboveMax: "Максимальна сума обміну: {limit}.",
+            unavailable: "Напрямок тимчасово недоступний: недостатньо резерву.",
+        },
+        limitMin: "Мін.",
+        limitMax: "Макс.",
+        reserve: "Резерв"
     },
     ru: {
         giveLabel: "Вы отдаете",
@@ -119,7 +136,13 @@ const uiTexts = {
             amlOption: "Выберите один из вариантов предварительной AML-проверки.",
             terms: "Необходимо подтвердить согласие с Правилами сервиса и Политикой KYC/AML.",
             network: "Ошибка соединения. Проверьте интернет и попробуйте снова.",
-        }
+            belowMin: "Минимальная сумма обмена: {limit}.",
+            aboveMax: "Максимальная сумма обмена: {limit}.",
+            unavailable: "Направление временно недоступно: недостаточно резерва.",
+        },
+        limitMin: "Мин.",
+        limitMax: "Макс.",
+        reserve: "Резерв"
     },
     en: {
         giveLabel: "You give",
@@ -153,7 +176,13 @@ const uiTexts = {
             amlOption: "Please select one of the preliminary AML options.",
             terms: "You must agree to the Terms of Service and KYC/AML Policy.",
             network: "Connection error. Please check your network and try again.",
-        }
+            belowMin: "Minimum exchange amount: {limit}.",
+            aboveMax: "Maximum exchange amount: {limit}.",
+            unavailable: "This direction is temporarily unavailable: insufficient reserve.",
+        },
+        limitMin: "Min",
+        limitMax: "Max",
+        reserve: "Reserve"
     }
 };
 
@@ -161,6 +190,7 @@ export default function Calculator({
                                        initialGiveTicker,
                                        initialGetTicker,
                                        initialCityName,
+                                       initialLocationId,
                                        initialAmount = "1000",
                                        className = "",
                                        calculatorConfig,
@@ -172,11 +202,19 @@ export default function Calculator({
     const [warningNotice, setWarningNotice] = useState<string | null>(null);
     const [serverQuote, setServerQuote] = useState<{ key: string; getAmount: number; feePercent: number } | null>(null);
 
-    const availableCurrencies = currentConfig?.currencies ?? fallbackCurrencies;
+    const availableCurrencies: CalculatorCurrencyData[] = currentConfig?.currencies ?? fallbackCurrencies;
     const availableLocations: CalculatorLocationData[] = currentConfig?.locations ?? fallbackLocations.map((location) => ({...location}));
-    const defaultGive = findCurrency(initialGiveTicker, availableCurrencies) || availableCurrencies[3] || availableCurrencies[0];
-    const defaultGet = findCurrency(initialGetTicker, availableCurrencies) || availableCurrencies[0] || availableCurrencies[1];
-    const defaultLoc = findLocation(initialCityName, availableLocations) || availableLocations[0] || {...fallbackLocations[0]};
+    const defaultGive = findCurrency(initialGiveTicker, availableCurrencies)
+        || findCurrency("USDTTRC20", availableCurrencies)
+        || availableCurrencies[0];
+    const defaultGet = findCurrency(initialGetTicker, availableCurrencies)
+        || availableCurrencies.find((c) => c.ticker !== defaultGive?.ticker && c.assetCategory === "CASH")
+        || availableCurrencies.find((c) => c.ticker !== defaultGive?.ticker)
+        || availableCurrencies[0];
+    const defaultLoc = (initialLocationId ? availableLocations.find((l) => l.id === initialLocationId) : undefined)
+        || findLocation(initialCityName, availableLocations)
+        || availableLocations[0]
+        || {...fallbackLocations[0]};
 
     const [giveCurrency, setGiveCurrency] = useState<CalculatorCurrencyData>(defaultGive);
     const [getCurrency, setGetCurrency] = useState<CalculatorCurrencyData>(defaultGet);
@@ -259,10 +297,13 @@ export default function Calculator({
         };
     }, [syncFreshConfig]);
 
+    const giveRateKey = rateKeyOf(giveCurrency);
+    const getRateKey = rateKeyOf(getCurrency);
+
     const calculateExchange = useCallback((amount: number, giveTicker: string, getTicker: string) => {
         const currentRates = rates || DEFAULT_RATES;
-        const giveRateInUsd = currentRates[giveTicker] || 1;
-        const getRateInUsd = currentRates[getTicker] || 1;
+        const giveRateInUsd = currentRates[giveRateKey] || 1;
+        const getRateInUsd = currentRates[getRateKey] || 1;
 
         const feeResult = calculateExchangeWithFee({
             amount,
@@ -282,8 +323,9 @@ export default function Calculator({
             amountStr: feeResult.getAmount >= 100 ? feeResult.getAmount.toFixed(2) : feeResult.getAmount.toFixed(4),
             feePercent: feeResult.feePercent,
             amountNum: feeResult.getAmount,
+            rate: effectiveRate(feeResult.rateValue, feeResult.feePercent),
         };
-    }, [currentConfig?.baseCategories, currentConfig?.rules, getCurrency.assetCategory, giveCurrency.assetCategory, location.countryId, location.id, rates]);
+    }, [currentConfig?.baseCategories, currentConfig?.rules, getCurrency.assetCategory, getRateKey, giveCurrency.assetCategory, giveRateKey, location.countryId, location.id, rates]);
 
     const parsedGiveAmount = parseFloat(giveAmount.replace(/\s/g, "").replace(",", "."));
     const quoteKey = `${parsedGiveAmount}|${giveCurrency.ticker}|${getCurrency.ticker}|${location.id}`;
@@ -303,6 +345,26 @@ export default function Calculator({
     })();
 
     const getAmount = exchangeResult.amountStr;
+
+    // Лимиты направления в валюте «отдаю»: та же функция, что и на сервере (lib/rates/limits.ts)
+    const pairLimits = resolvePairLimits(
+        giveCurrency,
+        getCurrency,
+        calculateExchange(1, giveCurrency.ticker, getCurrency.ticker).rate,
+    );
+    const shownMin = pairLimits.minGive !== null ? roundLimit(pairLimits.minGive, "up") : null;
+    const shownMax = pairLimits.maxGive !== null ? roundLimit(pairLimits.maxGive, "down") : null;
+    const giveLabel = currencyLabel(giveCurrency);
+    const limitViolation = !isNaN(parsedGiveAmount) && parsedGiveAmount > 0
+        ? checkAmountLimits(parsedGiveAmount, pairLimits)
+        : null;
+    const limitError = !limitViolation
+        ? ""
+        : limitViolation.code === "BELOW_MIN"
+            ? t.errors.belowMin.replace("{limit}", `${formatLimit(shownMin ?? limitViolation.limit)} ${giveLabel}`)
+            : limitViolation.code === "ABOVE_MAX"
+                ? t.errors.aboveMax.replace("{limit}", `${formatLimit(shownMax ?? limitViolation.limit)} ${giveLabel}`)
+                : t.errors.unavailable;
 
     // Строгий ввод только цифр в поле телефона
     const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -329,6 +391,11 @@ export default function Calculator({
         const amount = Number(giveAmount.replace(/\s/g, "").replace(",", "."));
         if (!Number.isFinite(amount) || amount <= 0) {
             setContactError(t.errors.amount);
+            return;
+        }
+
+        if (limitError) {
+            setContactError(limitError);
             return;
         }
 
@@ -380,8 +447,8 @@ export default function Calculator({
                         if (fresh.giveRateInUsd > 0 && fresh.getRateInUsd > 0) {
                             setRates((prev) => ({
                                 ...prev,
-                                [giveCurrency.ticker]: fresh.giveRateInUsd,
-                                [getCurrency.ticker]: fresh.getRateInUsd,
+                                [giveRateKey]: fresh.giveRateInUsd,
+                                [getRateKey]: fresh.getRateInUsd,
                             }));
                         }
                         setServerQuote({
@@ -391,6 +458,10 @@ export default function Calculator({
                         });
                     }
                     return;
+                }
+                if (response.status === 422 && result?.error?.code === "AMOUNT_OUT_OF_LIMITS") {
+                    // Лимиты поменялись в админке, пока клиент заполнял форму: подтягиваем свежие
+                    await syncFreshConfig();
                 }
                 setServerQuote(null);
                 setContactError(result?.error?.message ?? "Не вдалося надіслати заявку. Спробуйте ще раз.");
@@ -447,7 +518,7 @@ export default function Calculator({
                             }}
                             className="md:absolute cursor-pointer bg-linear-to-b from-[#B088F4] to-[#E3E3E3] px-3 py-4 rounded-[10px] flex items-center justify-between gap-3 min-w-min z-10 text-[#171717]"
                         >
-                            <span className="md:font-bold font-medium text-base md:text-lg">{giveCurrency.ticker}</span>
+                            <span className="md:font-bold font-medium text-base md:text-lg whitespace-nowrap">{giveLabel}</span>
                             <ChevronDown width={18} height={18}/>
                         </button>
                         <input
@@ -455,9 +526,18 @@ export default function Calculator({
                             value={giveAmount}
                             onChange={(e) => setGiveAmount(e.target.value)}
                             pattern="[0-9,. ]*"
-                            className="w-full px-3 py-3 md:h-15 md:ml-4 md:border md:border-gray-300 md:rounded-xl text-right font-bold text-xl max-md:outline-none pr-4 text-[#171717]"
+                            aria-invalid={Boolean(limitError)}
+                            className={`w-full px-3 py-3 md:h-15 md:ml-4 md:border md:rounded-xl text-right font-bold text-xl max-md:outline-none pr-4 text-[#171717] ${limitError ? "md:border-red-500" : "md:border-gray-300"}`}
                         />
                     </div>
+                    {(shownMin !== null || shownMax !== null) && (
+                        <p className="mt-1.5 text-xs text-neutral-500 text-right">
+                            {shownMin !== null && <>{t.limitMin} {formatLimit(shownMin)} {giveLabel}</>}
+                            {shownMin !== null && shownMax !== null && " · "}
+                            {shownMax !== null && <>{t.limitMax} {formatLimit(shownMax)} {giveLabel}</>}
+                        </p>
+                    )}
+                    {limitError && <p role="alert" className="mt-1 text-xs font-medium text-red-600 text-right">{limitError}</p>}
                 </div>
 
                 {/* Get */}
@@ -475,7 +555,7 @@ export default function Calculator({
                             }}
                             className="md:absolute cursor-pointer bg-linear-to-b from-[#B088F4] to-[#E3E3E3] px-3 py-4 rounded-[10px] flex items-center justify-between gap-3 min-w-min z-10 text-[#171717]"
                         >
-                            <span className="md:font-bold font-medium text-base md:text-lg">{getCurrency.ticker}</span>
+                            <span className="md:font-bold font-medium text-base md:text-lg whitespace-nowrap">{currencyLabel(getCurrency)}</span>
                             <ChevronDown width={18} height={18}/>
                         </button>
                         <input
@@ -485,6 +565,11 @@ export default function Calculator({
                             className="w-full px-3 py-3 md:h-15 md:ml-4 md:border md:border-gray-300 md:rounded-xl text-right font-bold text-xl max-md:outline-none pr-4 text-[#171717]"
                         />
                     </div>
+                    {pairLimits.reserve !== null && (
+                        <p className="mt-1.5 text-xs text-neutral-500 text-right">
+                            {t.reserve}: {formatLimit(pairLimits.reserve)} {currencyLabel(getCurrency)}
+                        </p>
+                    )}
                 </div>
 
                 {/* Location */}
@@ -636,7 +721,7 @@ export default function Calculator({
                 <div>
                     <button
                         type="submit"
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || Boolean(limitError)}
                         className="w-full py-4 rounded-xl bg-[#171717] text-[#F0F0F0] font-getvoip uppercase font-bold text-lg hover:bg-black transition-colors cursor-pointer disabled:opacity-60"
                     >
                         {isSubmitting ? (

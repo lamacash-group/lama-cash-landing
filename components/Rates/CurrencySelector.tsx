@@ -6,6 +6,7 @@ import {Drawer, DrawerContent, DrawerHeader, DrawerTitle} from "@/components/ui/
 import {ChevronLeft} from "lucide-react";
 import {currencies as fallbackCurrencies, Currency} from "@/lib/data/calculator-mocks";
 import Image from "next/image";
+import {currencyLabel} from "@/lib/rates/currency-codes";
 
 interface CurrencySelectorProps {
     isOpen: boolean;
@@ -75,7 +76,7 @@ export function CurrencySelector({isOpen, onOpenChange, selectedCurrency, onSele
                                 )}
                             </div>
                             <div>
-                                <div className="font-semibold">{currency.ticker}</div>
+                                <div className="font-semibold">{currencyLabel(currency)}</div>
                                 {/*<div className="text-xs text-gray-500">{currency.name}</div>*/}
                             </div>
                         </div>

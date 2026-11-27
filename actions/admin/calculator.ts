@@ -11,8 +11,11 @@ import {
   makeCommissionScopeKey,
   baseCategoriesSchema,
   inlineCurrencyRowSchema,
+  currencySettingsSchema,
+  newCurrencySchema,
+  cityCodeSchema,
 } from "@/lib/validation/calculator";
-import { isRedirectError } from "@/lib/auth/action-utils";
+import { formatActionError, isRedirectError } from "@/lib/auth/action-utils";
 
 function refreshCalculator() {
   for (const locale of ["uk", "ru", "en"]) {
@@ -21,6 +24,8 @@ function refreshCalculator() {
     revalidatePath(`/rates`);
   }
   revalidatePath("/admin/calculator");
+  revalidatePath("/export/rates.xml");
+  revalidatePath("/api/exchange-directions");
 }
 
 async function validateScope(input: ReturnType<typeof commissionRuleInputSchema.parse>) {
@@ -329,5 +334,156 @@ export async function toggleCommissionRule(rawId: string) {
       throw new Error(error.message);
     }
     throw new Error("Не удалось изменить активность правила комиссии.");
+  }
+}
+
+function nullableDecimal(value: number | null) {
+  return value === null ? null : new Prisma.Decimal(value.toString());
+}
+
+function currencyAuditView(c: {
+  ticker: string;
+  rateTicker: string | null;
+  network: string | null;
+  exchangeCode: string | null;
+  minAmount: Prisma.Decimal | null;
+  maxAmount: Prisma.Decimal | null;
+  reserve: Prisma.Decimal | null;
+  isActive: boolean;
+}) {
+  return {
+    ticker: c.ticker,
+    rateTicker: c.rateTicker,
+    network: c.network,
+    exchangeCode: c.exchangeCode,
+    minAmount: c.minAmount?.toString() ?? null,
+    maxAmount: c.maxAmount?.toString() ?? null,
+    reserve: c.reserve?.toString() ?? null,
+    isActive: c.isActive,
+  };
+}
+
+/**
+ * Сеть, код Obmify, лимиты и резерв валюты.
+ */
+export async function updateCurrencySettings(rawInput: unknown) {
+  try {
+    const staff = await requireStaff();
+    const parsed = currencySettingsSchema.safeParse(rawInput);
+    if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Проверьте параметры валюты.");
+    const input = parsed.data;
+
+    const current = await db.calculatorCurrency.findUnique({ where: { id: input.currencyId } });
+    if (!current) throw new Error("Валюта не найдена.");
+
+    const updated = await db.calculatorCurrency.update({
+      where: { id: input.currencyId },
+      data: {
+        rateTicker: input.rateTicker,
+        network: input.network,
+        exchangeCode: input.exchangeCode,
+        minAmount: nullableDecimal(input.minAmount),
+        maxAmount: nullableDecimal(input.maxAmount),
+        reserve: nullableDecimal(input.reserve),
+        isActive: input.isActive,
+      },
+    });
+
+    await writeAudit({
+      actorUserId: staff.id,
+      action: "CURRENCY_SETTINGS_UPDATED",
+      entityType: "CalculatorCurrency",
+      entityId: updated.id,
+      before: currencyAuditView(current),
+      after: currencyAuditView(updated),
+    });
+
+    refreshCalculator();
+    return { ok: true as const };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { ok: false as const, error: "Такой код Obmify уже занят другой валютой." };
+    }
+    return { ok: false as const, error: formatActionError(error, "Не удалось сохранить настройки валюты.") };
+  }
+}
+
+/**
+ * Новая позиция валюты, например USDT ERC20 рядом с USDT TRC20.
+ */
+export async function createCalculatorCurrency(rawInput: unknown) {
+  try {
+    const staff = await requireStaff();
+    const parsed = newCurrencySchema.safeParse(rawInput);
+    if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Проверьте параметры валюты.");
+    const input = parsed.data;
+
+    const template = input.copyIconFromId
+      ? await db.calculatorCurrency.findUnique({ where: { id: input.copyIconFromId } })
+      : null;
+
+    const created = await db.calculatorCurrency.create({
+      data: {
+        ticker: input.ticker,
+        name: input.name,
+        category: template?.category ?? (input.assetCategory === "PAYMENT" ? "Платіжні системи" : "Валюта"),
+        assetCategory: input.assetCategory,
+        iconPlaceholderColor: template?.iconPlaceholderColor ?? "bg-neutral-500",
+        iconPath: template?.iconPath ?? null,
+        rateTicker: input.rateTicker,
+        network: input.network,
+        exchangeCode: input.exchangeCode,
+      },
+    });
+
+    await writeAudit({
+      actorUserId: staff.id,
+      action: "CURRENCY_CREATED",
+      entityType: "CalculatorCurrency",
+      entityId: created.id,
+      after: { ...currencyAuditView(created), name: created.name, assetCategory: created.assetCategory },
+    });
+
+    refreshCalculator();
+    return { ok: true as const, id: created.id };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { ok: false as const, error: "Валюта с таким тикером или кодом Obmify уже существует." };
+    }
+    return { ok: false as const, error: formatActionError(error, "Не удалось создать валюту.") };
+  }
+}
+
+/**
+ * Код города для Obmify (KIEV, ODESSA).
+ */
+export async function updateCityExchangeCode(rawInput: unknown) {
+  try {
+    const staff = await requireStaff();
+    const parsed = cityCodeSchema.safeParse(rawInput);
+    if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Проверьте код города.");
+    const input = parsed.data;
+
+    const current = await db.calculatorCity.findUnique({ where: { id: input.cityId } });
+    if (!current) throw new Error("Город не найден.");
+
+    await db.calculatorCity.update({ where: { id: input.cityId }, data: { exchangeCode: input.exchangeCode } });
+
+    await writeAudit({
+      actorUserId: staff.id,
+      action: "CITY_EXCHANGE_CODE_UPDATED",
+      entityType: "CalculatorCity",
+      entityId: input.cityId,
+      before: { exchangeCode: current.exchangeCode },
+      after: { exchangeCode: input.exchangeCode },
+    });
+
+    refreshCalculator();
+    return { ok: true as const };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { ok: false as const, error: "Такой код уже назначен другому городу." };
+    }
+    return { ok: false as const, error: formatActionError(error, "Не удалось сохранить код города.") };
   }
 }

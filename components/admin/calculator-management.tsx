@@ -14,6 +14,7 @@ import {
   ArrowRightLeft,
   Layers,
   Info,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ import {
 } from "@/actions/admin/calculator";
 import { calculateExchangeWithFee } from "@/lib/rates/fee-calculator";
 import type { CalculatorAdminData } from "@/lib/rates/calculator-types";
+import { CurrencySettingsManagement } from "@/components/admin/currency-settings-management";
 
 interface PairFormState {
   giveCurrencyId: string;
@@ -40,7 +42,7 @@ interface PairFormState {
 export function CalculatorManagement({ data }: { data: CalculatorAdminData }) {
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<"matrix" | "pairs">("matrix");
+  const [activeTab, setActiveTab] = useState<"matrix" | "pairs" | "limits">("matrix");
 
   // 4 Базовые категории
   const [baseCategories, setBaseCategories] = useState(data.baseCategories);
@@ -602,6 +604,17 @@ export function CalculatorManagement({ data }: { data: CalculatorAdminData }) {
           <ArrowRightLeft className="h-4 w-4" />
           Точечные правила для пар
         </button>
+        <button
+          onClick={() => setActiveTab("limits")}
+          className={`pb-3 flex items-center gap-2 border-b-2 transition-colors cursor-pointer ${
+            activeTab === "limits"
+              ? "border-[#5EF6BA] text-white"
+              : "border-transparent text-neutral-400 hover:text-neutral-200"
+          }`}
+        >
+          <Wallet className="h-4 w-4" />
+          Валюты, лимиты и резервы
+        </button>
       </div>
 
       {/* ВКЛАДКА 1: Таблица валют по городам */}
@@ -1035,6 +1048,9 @@ export function CalculatorManagement({ data }: { data: CalculatorAdminData }) {
           </Card>
         </div>
       )}
+
+      {/* ВКЛАДКА 3: Сети, коды Obmify, лимиты и резервы */}
+      {activeTab === "limits" && <CurrencySettingsManagement currencies={data.currencies} cities={data.cities} />}
 
       {/* СИМУЛЯТОР РАСЧЁТА */}
       <Card className="border-neutral-800 bg-neutral-900/60">

@@ -4,6 +4,15 @@ import { getEnv } from "@/lib/config/env";
 import { db } from "@/lib/db";
 import { calculateExchangeWithFee } from "@/lib/rates/fee-calculator";
 import { getCalculatorBaseCategories } from "@/lib/rates/calculator-config";
+import { rateKeyOf } from "@/lib/rates/currency-codes";
+import {
+  checkAmountLimits,
+  effectiveRate,
+  resolvePairLimits,
+  type AmountLimitViolation,
+  type CurrencyLimits,
+  type PairLimits,
+} from "@/lib/rates/limits";
 import { WHITEBIT_TICKER_URL, parseCoinGeckoPrices, parseWhiteBitTicker } from "@/lib/rates/market-rates";
 import type {
   CommissionRuleSnapshot,
@@ -40,6 +49,11 @@ export type RateSnapshot = {
   categoryKey?: string;
   source: string;
   capturedAt: string;
+  giveNetwork?: string | null;
+  getNetwork?: string | null;
+  giveExchangeCode?: string | null;
+  getExchangeCode?: string | null;
+  limits?: PairLimits;
 };
 
 function validRate(value: unknown): value is number {
@@ -180,10 +194,15 @@ export function calculateExchange(
     baseCategories?: BaseCategoriesConfig;
     giveAssetCategory?: AssetCategory;
     getAssetCategory?: AssetCategory;
+    /** Тикеры курса (USDT для USDTTRC20). По умолчанию совпадают с тикерами валют. */
+    giveRateKey?: string;
+    getRateKey?: string;
   }
 ) {
-  const giveRateInUsd = rates[giveCurrency] ?? DEFAULT_RATES[giveCurrency] ?? 1;
-  const getRateInUsd = rates[getCurrency] ?? DEFAULT_RATES[getCurrency] ?? 1;
+  const giveKey = location?.giveRateKey ?? giveCurrency;
+  const getKey = location?.getRateKey ?? getCurrency;
+  const giveRateInUsd = rates[giveKey] ?? DEFAULT_RATES[giveKey] ?? 1;
+  const getRateInUsd = rates[getKey] ?? DEFAULT_RATES[getKey] ?? 1;
   const result = calculateExchangeWithFee({
     amount,
     giveCurrencyId: location?.giveCurrencyId ?? giveCurrency,
@@ -200,6 +219,17 @@ export function calculateExchange(
   return { ...result, giveRateInUsd, getRateInUsd };
 }
 
+export class AmountOutOfLimitsError extends Error {
+  constructor(
+    public readonly violation: AmountLimitViolation,
+    public readonly limits: PairLimits,
+    public readonly giveTicker: string,
+  ) {
+    super(`Amount out of limits: ${violation.code}`);
+    this.name = "AmountOutOfLimitsError";
+  }
+}
+
 export async function getRateSnapshot(
   giveCurrency: string,
   getCurrency: string,
@@ -211,17 +241,30 @@ export async function getRateSnapshot(
     getActiveCommissionRules(),
     db.calculatorCurrency.findMany({
       where: { ticker: { in: [giveCurrency, getCurrency] } },
-      select: { id: true, ticker: true, assetCategory: true },
+      select: {
+        id: true,
+        ticker: true,
+        assetCategory: true,
+        rateTicker: true,
+        network: true,
+        exchangeCode: true,
+        minAmount: true,
+        maxAmount: true,
+        reserve: true,
+      },
     }).catch(() => []),
     getCalculatorBaseCategories(),
   ]);
 
-  // Захардкоженный курс годится для витрины, но не для заявки: по нему можно продать дешевле рынка.
-  const missing = [giveCurrency, getCurrency].filter((ticker) => tickerSources[ticker] === "default");
-  if (missing.length) throw new RatesUnavailableError(missing);
-
   const giveRec = currencyRecords.find((currency) => currency.ticker === giveCurrency);
   const getRec = currencyRecords.find((currency) => currency.ticker === getCurrency);
+  const giveRateKey = giveRec ? rateKeyOf(giveRec) : giveCurrency;
+  const getRateKey = getRec ? rateKeyOf(getRec) : getCurrency;
+
+  // Захардкоженный курс годится для витрины, но не для заявки: по нему можно продать дешевле рынка.
+  const missing = [giveRateKey, getRateKey].filter((ticker) => tickerSources[ticker] === "default");
+  if (missing.length) throw new RatesUnavailableError(missing);
+
   const giveCurrencyId = giveRec?.id ?? giveCurrency;
   const getCurrencyId = getRec?.id ?? getCurrency;
 
@@ -232,11 +275,22 @@ export async function getRateSnapshot(
     baseCategories,
     giveAssetCategory: giveRec?.assetCategory,
     getAssetCategory: getRec?.assetCategory,
+    giveRateKey,
+    getRateKey,
   });
+
+  const limits = resolvePairLimits(
+    decimalLimits(giveRec),
+    decimalLimits(getRec),
+    effectiveRate(calculation.rateValue, calculation.feePercent),
+  );
+  const violation = checkAmountLimits(amount, limits);
+  if (violation) throw new AmountOutOfLimitsError(violation, limits, giveCurrency);
 
   const capturedAt = new Date().toISOString();
   return {
     ...calculation,
+    limits,
     getAmount: Number(calculation.getAmount.toFixed(calculation.getAmount >= 100 ? 2 : 4)),
     snapshot: {
       pair: `${giveCurrency}-${getCurrency}`,
@@ -248,6 +302,21 @@ export async function getRateSnapshot(
       categoryKey: calculation.categoryKey,
       source,
       capturedAt,
+      giveNetwork: giveRec?.network ?? null,
+      getNetwork: getRec?.network ?? null,
+      giveExchangeCode: giveRec?.exchangeCode ?? null,
+      getExchangeCode: getRec?.exchangeCode ?? null,
+      limits,
     } satisfies RateSnapshot,
+  };
+}
+
+type DecimalLike = { toNumber(): number } | null;
+
+function decimalLimits(record?: { minAmount: DecimalLike; maxAmount: DecimalLike; reserve: DecimalLike } | null): CurrencyLimits {
+  return {
+    minAmount: record?.minAmount?.toNumber() ?? null,
+    maxAmount: record?.maxAmount?.toNumber() ?? null,
+    reserve: record?.reserve?.toNumber() ?? null,
   };
 }

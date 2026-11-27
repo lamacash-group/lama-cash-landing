@@ -4,7 +4,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { REFERRAL_COOKIE_NAME, normalizeRefCode } from "@/lib/referral/referral";
 import { exchangeRequestSchema } from "@/lib/validation/exchange-request";
-import { getRateSnapshot, RatesUnavailableError } from "@/lib/rates/rate-service";
+import { AmountOutOfLimitsError, getRateSnapshot, RatesUnavailableError } from "@/lib/rates/rate-service";
+import { roundLimit } from "@/lib/rates/limits";
 import { createExchangeRequest, ReferralPartnerInfo } from "@/lib/requests/request-service";
 import { dispatchNewRequestNotification } from "@/lib/notifications/notification-dispatcher";
 import { writeAudit } from "@/lib/audit/audit-service";
@@ -95,6 +96,21 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ requestId: created.id, status: created.status, receivedAt: created.createdAt, notification }, { status: 201 });
   } catch (error) {
+    if (error instanceof AmountOutOfLimitsError) {
+      const { violation, limits, giveTicker } = error;
+      const min = limits.minGive !== null ? roundLimit(limits.minGive, "up") : null;
+      const max = limits.maxGive !== null ? roundLimit(limits.maxGive, "down") : null;
+      const message =
+        violation.code === "BELOW_MIN"
+          ? `Минимальная сумма обмена: ${min} ${giveTicker}`
+          : violation.code === "ABOVE_MAX"
+            ? `Максимальная сумма обмена: ${max} ${giveTicker}`
+            : "Направление временно недоступно: недостаточно резерва.";
+      return NextResponse.json(
+        { error: { code: "AMOUNT_OUT_OF_LIMITS", reason: violation.code, message }, limits: { min, max, reserve: limits.reserve } },
+        { status: 422 },
+      );
+    }
     if (error instanceof RatesUnavailableError) {
       console.warn("Exchange request rejected: no live rates", error.tickers);
       return NextResponse.json({ error: { code: "RATES_UNAVAILABLE", message: "Курс временно недоступен. Попробуйте через минуту или напишите нам в Telegram." } }, { status: 503 });
