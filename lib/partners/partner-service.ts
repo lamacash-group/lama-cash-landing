@@ -117,8 +117,13 @@ export async function getPartnerDashboard(partnerId: string) {
       clicks30d,
       requestsTotal,
       requestsCompleted: countByStatus.COMPLETED ?? 0,
-      requestsInWork: (countByStatus.NEW ?? 0) + (countByStatus.IN_PROGRESS ?? 0),
-      requestsRejected: countByStatus.REJECTED ?? 0,
+      requestsInWork:
+        (countByStatus.NEW ?? 0) +
+        (countByStatus.AWAITING_PAYMENT ?? 0) +
+        (countByStatus.PAYMENT_CHECK ?? 0) +
+        (countByStatus.IN_PROGRESS ?? 0),
+      // «Не состоялись»: отклонённые оператором, отменённые клиентом и неоплаченные в срок
+      requestsRejected: (countByStatus.REJECTED ?? 0) + (countByStatus.CANCELLED ?? 0) + (countByStatus.EXPIRED ?? 0),
     },
     balance: serializeBalance(balance),
     hasPendingPayout: payouts.some((payout) => payout.status === "PENDING"),

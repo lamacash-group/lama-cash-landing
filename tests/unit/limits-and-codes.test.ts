@@ -119,12 +119,12 @@ test("XML feed renders items with limits, reserve and city", () => {
     generatedAt: "2026-11-27T00:00:00.000Z",
     ratesSource: "test",
     currencies: [
-      { code: "USDTTRC20", ticker: "USDTTRC20", symbol: "USDT", label: "USDT TRC20", name: "Tether", assetCategory: "CRYPTO", network: "TRC20", minAmount: 100, maxAmount: null, reserve: null },
-      { code: "CASHUSD", ticker: "USD", symbol: "USD", label: "USD", name: "US Dollar", assetCategory: "CASH", network: null, minAmount: null, maxAmount: null, reserve: 50000 },
+      { code: "USDTTRC20", ticker: "USDTTRC20", symbol: "USDT", label: "USDT TRC20", name: "Tether", assetCategory: "CRYPTO", network: "TRC20", minAmount: 100, maxAmount: null, reserve: null, feedParams: [] },
+      { code: "CASHUSD", ticker: "USD", symbol: "USD", label: "USD", name: "US Dollar", assetCategory: "CASH", network: null, minAmount: null, maxAmount: null, reserve: 50000, feedParams: ["delivery"] },
     ],
     cities: [{ code: "KIEV", name: "Київ", country: "Україна" }],
     directions: [
-      { from: "USDTTRC20", to: "CASHUSD", city: "KIEV", in: 1, out: 0.985, rate: 0.985, feePercent: 1.5, reserve: 50000, minAmount: 100, maxAmount: 50761.42, url: "https://lama-cash.com/rates?from=USDTTRC20&to=CASHUSD&city=KIEV" },
+      { from: "USDTTRC20", to: "CASHUSD", city: "KIEV", in: 1, out: 0.985, rate: 0.985, feePercent: 1.5, reserve: 50000, minAmount: 100, maxAmount: 50761.42, url: "https://lama-cash.com/rates?from=USDTTRC20&to=CASHUSD&city=KIEV", params: ["manual", "verifying", "delivery"] },
     ],
   };
   const xml = renderFeedXml(feed);
@@ -134,4 +134,5 @@ test("XML feed renders items with limits, reserve and city", () => {
   assert.match(xml, /<minamount>100 USDT<\/minamount>/);
   assert.match(xml, /<maxamount>50761.42 USDT<\/maxamount>/);
   assert.match(xml, /<city>KIEV<\/city>/);
+  assert.match(xml, /<param>manual, verifying, delivery<\/param>/);
 });

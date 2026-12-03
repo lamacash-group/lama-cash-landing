@@ -12,16 +12,24 @@ export const COMMISSION_MODEL_SHORT: Record<string, string> = {
 
 export const REQUEST_STATUS_LABELS: Record<string, string> = {
   NEW: "Новая",
-  IN_PROGRESS: "В работе",
+  AWAITING_PAYMENT: "Ждёт оплату",
+  PAYMENT_CHECK: "Проверка оплаты",
+  IN_PROGRESS: "Выплата",
   COMPLETED: "Выполнена",
   REJECTED: "Отклонена",
+  CANCELLED: "Отменена клиентом",
+  EXPIRED: "Истёк срок",
 };
 
 export const REQUEST_STATUS_CLASSES: Record<string, string> = {
   NEW: "bg-sky-950/60 text-sky-300 border-sky-800/60",
+  AWAITING_PAYMENT: "bg-violet-950/60 text-violet-300 border-violet-800/60",
+  PAYMENT_CHECK: "bg-fuchsia-950/60 text-fuchsia-300 border-fuchsia-800/60",
   IN_PROGRESS: "bg-amber-950/60 text-amber-300 border-amber-800/60",
   COMPLETED: "bg-emerald-950/60 text-emerald-300 border-emerald-800/60",
   REJECTED: "bg-red-950/60 text-red-300 border-red-800/60",
+  CANCELLED: "bg-neutral-900 text-neutral-400 border-neutral-700",
+  EXPIRED: "bg-neutral-900 text-neutral-400 border-neutral-700",
 };
 
 export const PAYOUT_STATUS_LABELS: Record<string, string> = {

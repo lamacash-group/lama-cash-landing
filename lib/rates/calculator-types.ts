@@ -34,6 +34,7 @@ export type CalculatorAdminData = {
     minAmount: number | null;
     maxAmount: number | null;
     reserve: number | null;
+    feedParams: string[];
   }>;
   countries: Array<{ id: string; name: string; isActive: boolean }>;
   cities: Array<{

@@ -8,6 +8,7 @@ import { effectiveRate, resolvePairLimits, roundLimit } from "@/lib/rates/limits
 import { getServerRates } from "@/lib/rates/rate-service";
 import { getCanonicalUrl } from "@/lib/seo";
 import { significant, toInOut, type ExchangeFeed, type FeedDirection } from "@/lib/rates/feed-format";
+import { directionFeedParams, sanitizeFeedParams } from "@/lib/rates/feed-params";
 
 export { renderFeedXml, type ExchangeFeed } from "@/lib/rates/feed-format";
 
@@ -83,6 +84,7 @@ export async function buildExchangeFeed(): Promise<ExchangeFeed> {
           minAmount: limits.minGive !== null ? roundLimit(limits.minGive, "up") : null,
           maxAmount: limits.maxGive !== null ? roundLimit(limits.maxGive, "down") : null,
           url: `${ratesUrl}?${query.toString()}`,
+          params: directionFeedParams(give.feedParams, get.feedParams),
         });
       }
     }
@@ -102,6 +104,7 @@ export async function buildExchangeFeed(): Promise<ExchangeFeed> {
       minAmount: c.minAmount ?? null,
       maxAmount: c.maxAmount ?? null,
       reserve: c.reserve ?? null,
+      feedParams: sanitizeFeedParams(c.feedParams),
     })),
     cities: cities.map((l) => ({ code: l.exchangeCode, name: l.city, country: l.country })),
     directions,

@@ -109,6 +109,7 @@ export async function getCalculatorConfig(): Promise<CalculatorConfig> {
         minAmount: currency.minAmount?.toNumber() ?? null,
         maxAmount: currency.maxAmount?.toNumber() ?? null,
         reserve: currency.reserve?.toNumber() ?? null,
+        feedParams: currency.feedParams,
       })),
       locations: locations.map((location) => ({
         id: location.id,

@@ -14,6 +14,8 @@ export type FeedCurrency = {
   minAmount: number | null;
   maxAmount: number | null;
   reserve: number | null;
+  /** Метки фида валюты (verifying, cardverify, delivery…). */
+  feedParams: string[];
 };
 
 export type FeedCity = { code: string; name: string; country: string };
@@ -36,6 +38,8 @@ export type FeedDirection = {
   maxAmount: number | null;
   /** Ссылка на калькулятор с подставленным направлением. */
   url: string;
+  /** Метки <param>: manual + метки валют направления (lib/rates/feed-params.ts). */
+  params: string[];
 };
 
 export type ExchangeFeed = {
@@ -75,7 +79,8 @@ export function renderFeedXml(feed: ExchangeFeed): string {
     if (d.reserve !== null) lines.push(`    <amount>${d.reserve}</amount>`);
     if (d.minAmount !== null) lines.push(`    <minamount>${d.minAmount} ${symbol}</minamount>`);
     if (d.maxAmount !== null) lines.push(`    <maxamount>${d.maxAmount} ${symbol}</maxamount>`);
-    lines.push("    <param>manual</param>");
+    const params = d.params.length ? d.params : ["manual"];
+    lines.push(`    <param>${escapeXml(params.join(", "))}</param>`);
     if (d.city) lines.push(`    <city>${escapeXml(d.city)}</city>`);
     return `  <item>\n${lines.join("\n")}\n  </item>`;
   });

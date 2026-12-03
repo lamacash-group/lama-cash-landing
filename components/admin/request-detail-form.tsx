@@ -2,14 +2,44 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, ShieldCheck, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { claimRequest, completeRequest, overrideHighRisk, rejectRequest, recheckAml, updateRequestNotes } from "@/actions/admin/requests";
+import { claimRequest, completeRequest, confirmPayment, overrideHighRisk, rejectRequest, recheckAml, updateRequestNotes } from "@/actions/admin/requests";
+import { REQUEST_STATUS_CLASSES, REQUEST_STATUS_LABELS } from "@/lib/partners/labels";
+
+type Status = "NEW" | "AWAITING_PAYMENT" | "PAYMENT_CHECK" | "IN_PROGRESS" | "COMPLETED" | "REJECTED" | "CANCELLED" | "EXPIRED";
+const FINAL_STATUSES: Status[] = ["COMPLETED", "REJECTED", "CANCELLED"];
+const CONFIRMABLE_STATUSES: Status[] = ["NEW", "AWAITING_PAYMENT", "PAYMENT_CHECK", "EXPIRED"];
+const CATEGORY_LABELS: Record<string, string> = { CRYPTO: "Крипта", CASH: "Наличные", PAYMENT: "Платёжка" };
+
+function formatDate(value: Date | string | null | undefined): string {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("uk-UA", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+}
 
 type RequestDetails = {
   id: string;
-  status: "NEW" | "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+  number: number;
+  publicToken: string | null;
+  status: Status;
+  giveCategory: string | null;
+  getCategory: string | null;
+  expiresAt: Date | null;
+  depositAddress: string | null;
+  depositNetwork: string | null;
+  depositMemo: string | null;
+  paymentAccount: string | null;
+  paymentHolder: string | null;
+  paymentInstructions: string | null;
+  clientTxHash: string | null;
+  clientPaidAt: Date | null;
+  paymentConfirmedAt: Date | null;
+  cancelledAt: Date | null;
+  recipientAccount: string | null;
+  recipientName: string | null;
+  walletMemo: string | null;
+  locationCity: string | null;
   giveAmount: string;
   giveCurrency: string;
   getAmount: string;
@@ -68,7 +98,9 @@ export function RequestDetailForm({ request, isFounder }: { request: RequestDeta
     }
   }
 
-  const locked = request.status === "COMPLETED" || request.status === "REJECTED";
+  const locked = FINAL_STATUSES.includes(request.status);
+  const canConfirmPayment = CONFIRMABLE_STATUSES.includes(request.status);
+  const orderUrl = request.publicToken ? `/order/${request.publicToken}` : null;
   const highRisk = request.amlRiskPercent != null && Number(request.amlRiskPercent) > request.threshold;
   const attentionText = Array.isArray(request.attentionReasons)
     ? request.attentionReasons.map(String).join(", ")
@@ -84,6 +116,37 @@ export function RequestDetailForm({ request, isFounder }: { request: RequestDeta
 
   return <div className="space-y-6">
     {message && <div role="status" className="rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-3 text-sm text-neutral-200">{message}</div>}
+    <div className="flex flex-wrap items-center gap-3">
+      <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${REQUEST_STATUS_CLASSES[request.status] ?? ""}`}>{REQUEST_STATUS_LABELS[request.status] ?? request.status}</span>
+      {request.status === "AWAITING_PAYMENT" && request.expiresAt && <span className="text-xs text-neutral-400">Курс зафиксирован до {formatDate(request.expiresAt)}</span>}
+      {request.status === "EXPIRED" && <span className="text-xs text-amber-300">Срок оплаты истёк. Если платёж всё же пришёл, подтвердите его вручную.</span>}
+      {orderUrl && <a href={orderUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-cyan-300 hover:underline">Страница заявки клиента <ExternalLink className="h-3 w-3" /></a>}
+    </div>
+
+    <section className="rounded-xl border border-neutral-800 bg-neutral-950/50 p-4">
+      <h2 className="mb-4 flex items-center gap-2 font-semibold text-white"><Wallet className="h-4 w-4 text-cyan-300" />Оплата и реквизиты</h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Info label="Направление" value={`${CATEGORY_LABELS[request.giveCategory ?? ""] ?? "—"} → ${CATEGORY_LABELS[request.getCategory ?? ""] ?? "—"}`} />
+        {request.giveCategory === "CRYPTO" && <Info label="Адрес депозита (клиент платит сюда)" value={request.depositAddress ? `${request.depositAddress} · ${request.depositNetwork ?? ""}${request.depositMemo ? ` · memo ${request.depositMemo}` : ""}` : "Не выдан: пришлите клиенту реквизиты вручную"} mono />}
+        {request.giveCategory === "CASH" && <Info label="Приём оплаты" value={`Наличные, ${request.locationCity ?? "город не указан"}: договоритесь о встрече`} />}
+        {request.giveCategory === "PAYMENT" && (
+          <Info
+            label="Реквизиты для оплаты (клиент платит сюда)"
+            value={request.paymentAccount
+              ? [request.paymentAccount, request.paymentHolder, request.paymentInstructions].filter(Boolean).join(" · ")
+              : "Не выданы (нет активных реквизитов): пришлите клиенту реквизиты в Telegram"}
+            mono
+          />
+        )}
+        <Info label="Клиент сообщил об оплате" value={request.clientPaidAt ? formatDate(request.clientPaidAt) : "—"} />
+        <Info label={request.giveCategory === "CRYPTO" ? "TXID клиента" : "Данные платежа от клиента"} value={request.clientTxHash ?? "—"} mono={request.giveCategory === "CRYPTO"} />
+        <Info label="Оплата подтверждена" value={formatDate(request.paymentConfirmedAt)} />
+        {request.cancelledAt && <Info label="Отменена клиентом" value={formatDate(request.cancelledAt)} />}
+        {request.getCategory === "PAYMENT" && <Info label="Реквизиты получателя" value={`${request.recipientAccount ?? "—"} · ${request.recipientName ?? "—"}`} mono />}
+        {request.getCategory === "CRYPTO" && request.walletMemo && <Info label="Memo кошелька клиента" value={request.walletMemo} mono />}
+        {request.getCategory === "CASH" && <Info label="Выдача наличных" value={request.locationCity ?? "—"} />}
+      </div>
+    </section>
     <div className="grid gap-4 sm:grid-cols-2">
       <Info label="Telegram" value={request.telegramUsername} />
       <Info label="Телефон" value={request.phone ?? "—"} />
@@ -133,10 +196,11 @@ export function RequestDetailForm({ request, isFounder }: { request: RequestDeta
     {request.requiresAttention && <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>Требует внимания: {attentionText}</span></div>}
 
     <section className="flex flex-wrap gap-3 rounded-xl border border-neutral-800 bg-neutral-950/50 p-4">
-      {request.status === "NEW" && <Button disabled={Boolean(busy)} onClick={() => run("claim", () => claimRequest(request.id))}>{busy === "claim" && <Loader2 className="animate-spin" />}Взять в работу</Button>}
-      {request.status !== "COMPLETED" && request.status !== "REJECTED" && <Button disabled={Boolean(busy) || (highRisk && !request.founderOverrideBy)} onClick={() => run("complete", () => completeRequest(request.id))}>{busy === "complete" && <Loader2 className="animate-spin" />}Выполнена</Button>}
+      {!request.assignedTo && !locked && <Button variant="outline" disabled={Boolean(busy)} onClick={() => run("claim", () => claimRequest(request.id))}>{busy === "claim" && <Loader2 className="animate-spin" />}Взять в работу</Button>}
+      {canConfirmPayment && <Button disabled={Boolean(busy)} onClick={() => run("confirm", () => confirmPayment(request.id))}>{busy === "confirm" && <Loader2 className="animate-spin" />}Оплата получена</Button>}
+      {request.status === "IN_PROGRESS" && <Button disabled={Boolean(busy) || (highRisk && !request.founderOverrideBy)} onClick={() => run("complete", () => completeRequest(request.id))}>{busy === "complete" && <Loader2 className="animate-spin" />}Выплачено, завершить</Button>}
       {isFounder && highRisk && !request.founderOverrideBy && <Button variant="outline" disabled={Boolean(busy) || reason.trim().length < 3} onClick={() => run("override", () => overrideHighRisk(request.id, reason))}>{busy === "override" && <Loader2 className="animate-spin" />}Разрешить высокий риск</Button>}
-      {request.status !== "COMPLETED" && request.status !== "REJECTED" && <div className="flex min-w-[280px] flex-1 gap-2"><Input value={reason} onChange={(event) => setReason(event.target.value)} placeholder={isFounder && highRisk ? "Причина override / отклонения" : "Причина отклонения"} /><Button variant="destructive" disabled={Boolean(busy) || reason.trim().length < 3} onClick={() => run("reject", () => rejectRequest(request.id, reason))}>Отклонить</Button></div>}
+      {!locked && <div className="flex min-w-[280px] flex-1 gap-2"><Input value={reason} onChange={(event) => setReason(event.target.value)} placeholder={isFounder && highRisk ? "Причина override / отклонения" : "Причина отклонения"} /><Button variant="destructive" disabled={Boolean(busy) || reason.trim().length < 3} onClick={() => run("reject", () => rejectRequest(request.id, reason))}>Отклонить</Button></div>}
     </section>
 
     {request.amlChecks.length > 0 && <section><h2 className="mb-3 font-semibold text-white">История AML</h2><div className="space-y-2">{request.amlChecks.map((check) => <div key={check.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-800 px-3 py-2 text-xs text-neutral-400"><span>{check.provider} · {check.status}{check.riskPercent ? ` · ${check.riskPercent}%` : ""}</span><span>{check.checkedBy?.name ?? "system"} · {new Intl.DateTimeFormat("uk-UA", { dateStyle: "short", timeStyle: "short" }).format(new Date(check.createdAt))}</span></div>)}</div></section>}
@@ -144,6 +208,6 @@ export function RequestDetailForm({ request, isFounder }: { request: RequestDeta
   </div>;
 }
 
-function Info({ label, value }: { label: string; value: string }) { return <div><div className="text-xs uppercase tracking-wide text-neutral-500">{label}</div><div className="mt-1 text-sm text-neutral-200">{value}</div></div>; }
+function Info({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) { return <div className="min-w-0"><div className="text-xs uppercase tracking-wide text-neutral-500">{label}</div><div className={`mt-1 text-sm text-neutral-200 break-all ${mono ? "font-mono text-xs" : ""}`}>{value}</div></div>; }
 function Field({ label, value, onChange, placeholder, className = "" }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; className?: string }) { return <label className={`text-sm text-neutral-300 ${className}`}>{label}<Input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="mt-2 border-neutral-700 bg-neutral-900 text-white" /></label>; }
 function TextArea({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) { return <label className="text-sm text-neutral-300">{label}<textarea value={value} onChange={(event) => onChange(event.target.value)} rows={5} className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" /></label>; }

@@ -6,6 +6,20 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "dev-no-notify",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000,
+      "env": { "TELEGRAM_BOT_TOKEN": "", "TELEGRAM_MANAGER_CHAT_IDS": "", "CRM_ALERT_EMAIL_TO": "" }
+    },
+    {
+      "name": "dev-3001-no-notify",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["next", "dev", "-p", "3001"],
+      "port": 3001,
+      "env": { "TELEGRAM_BOT_TOKEN": "", "TELEGRAM_MANAGER_CHAT_IDS": "", "CRM_ALERT_EMAIL_TO": "" }
     }
   ]
 }

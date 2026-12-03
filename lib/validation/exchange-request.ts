@@ -23,6 +23,12 @@ export const exchangeRequestSchema = z.object({
   amlOption: z.enum(["passed", "not_passed"], {
     message: "Оберіть один із варіантів попередньої AML-перевірки",
   }),
+  /** Реквизиты получения. Какие из них обязательны, решает validatePayoutDetails() по категории валюты «получаю». */
+  walletAddress: z.string().trim().max(128).optional(),
+  walletMemo: z.string().trim().max(64).optional(),
+  recipientAccount: z.string().trim().max(80).optional(),
+  recipientName: z.string().trim().max(80).optional(),
+  comment: z.string().trim().max(500).optional(),
   termsAccepted: z.literal(true, {
     message: "Необхідно підтвердити згоду з Правилами сервісу та Політикою KYC/AML",
   }),

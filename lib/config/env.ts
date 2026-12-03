@@ -40,6 +40,22 @@ const envSchema = z.object({
   COINGECKO_API_KEY: optionalString,
   SEED_FOUNDER_EMAIL: optionalString,
   SEED_FOUNDER_PASSWORD: optionalString,
+  // WestWallet (lib/payments/westwallet/config.ts). Значения парсятся там же: опечатка в одном
+  // из них не должна обнулять весь env, поэтому здесь только строки.
+  WESTWALLET_MODE: optionalString,
+  WESTWALLET_API_URL: optionalString,
+  WESTWALLET_PUBLIC_KEY: optionalString,
+  WESTWALLET_PRIVATE_KEY: optionalString,
+  WESTWALLET_PROXY_URL: optionalString,
+  WESTWALLET_TIMEOUT_MS: optionalString,
+  WESTWALLET_IPN_SECRET: optionalString,
+  WESTWALLET_IPN_ALLOWED_IPS: optionalString,
+  WESTWALLET_POOL_MIN_FREE: optionalString,
+  WESTWALLET_POOL_TARGET: optionalString,
+  WESTWALLET_AMOUNT_TOLERANCE_PERCENT: optionalString,
+  WESTWALLET_CURRENCY_MAP: optionalString,
+  CRON_SECRET: optionalString,
+  SITE_URL: optionalString,
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

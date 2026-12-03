@@ -349,6 +349,7 @@ function currencyAuditView(c: {
   minAmount: Prisma.Decimal | null;
   maxAmount: Prisma.Decimal | null;
   reserve: Prisma.Decimal | null;
+  feedParams: string[];
   isActive: boolean;
 }) {
   return {
@@ -359,6 +360,7 @@ function currencyAuditView(c: {
     minAmount: c.minAmount?.toString() ?? null,
     maxAmount: c.maxAmount?.toString() ?? null,
     reserve: c.reserve?.toString() ?? null,
+    feedParams: c.feedParams,
     isActive: c.isActive,
   };
 }
@@ -385,6 +387,7 @@ export async function updateCurrencySettings(rawInput: unknown) {
         minAmount: nullableDecimal(input.minAmount),
         maxAmount: nullableDecimal(input.maxAmount),
         reserve: nullableDecimal(input.reserve),
+        feedParams: input.feedParams,
         isActive: input.isActive,
       },
     });

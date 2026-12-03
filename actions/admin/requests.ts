@@ -6,7 +6,14 @@ import { db } from "@/lib/db";
 import { requireFounder, requireStaff } from "@/lib/auth/require-staff";
 import { writeAudit } from "@/lib/audit/audit-service";
 import { getAmlService } from "@/lib/aml/aml-service";
-import { getAttentionReasons, canCompleteRequest, canTransitionStatus, requiresAttention } from "@/lib/domain/policy";
+import {
+  getAttentionReasons,
+  canCompleteRequest,
+  canTransitionStatus,
+  PAYMENT_CONFIRMABLE_STATUSES,
+  requiresAttention,
+} from "@/lib/domain/policy";
+import type { RequestStatus } from "@prisma/client";
 import { getRiskThreshold, asJson } from "@/lib/requests";
 import { overrideReasonSchema, rejectionReasonSchema, requestIdSchema, requestNotesSchema } from "@/lib/validation/admin";
 import { isRedirectError } from "@/lib/auth/action-utils";
@@ -26,19 +33,22 @@ export async function claimRequest(rawId: string) {
     }
     const id = parsedId.data;
 
+    // «Взять в работу» только назначает ответственного: статус меняет подтверждение оплаты,
+    // иначе клиент увидел бы «выплату» до того, как деньги пришли.
+    const openStatuses: RequestStatus[] = ["NEW", "AWAITING_PAYMENT", "PAYMENT_CHECK", "IN_PROGRESS", "EXPIRED"];
     const result = await db.exchangeRequest.updateMany({
-      where: { id, status: "NEW", assignedToId: null },
-      data: { status: "IN_PROGRESS", assignedToId: staff.id },
+      where: { id, assignedToId: null, status: { in: openStatuses } },
+      data: { assignedToId: staff.id },
     });
     if (result.count === 0) {
-      throw new Error("Заявка уже взята в работу другим сотрудником или её статус изменился.");
+      throw new Error("Заявка уже взята в работу другим сотрудником или закрыта.");
     }
     await writeAudit({
       actorUserId: staff.id,
       action: "REQUEST_CLAIMED",
       entityType: "ExchangeRequest",
       entityId: id,
-      after: { assignedToId: staff.id, status: "IN_PROGRESS" },
+      after: { assignedToId: staff.id },
     });
     refreshRequest(id);
     return { ok: true };
@@ -51,6 +61,57 @@ export async function claimRequest(rawId: string) {
       throw new Error(error.message);
     }
     throw new Error("Не удалось взять заявку в работу.");
+  }
+}
+
+/**
+ * Оператор подтвердил, что оплата от клиента получена (крипта на адрес депозита, наличные на встрече,
+ * платёж по реквизитам). Заявка переходит к выплате; если никто не назначен, назначается подтвердивший.
+ */
+export async function confirmPayment(rawId: string) {
+  try {
+    const staff = await requireStaff();
+    const parsedId = requestIdSchema.safeParse(rawId);
+    if (!parsedId.success) {
+      throw new Error("Некорректный идентификатор заявки.");
+    }
+    const id = parsedId.data;
+
+    const current = await db.exchangeRequest.findUnique({ where: { id } });
+    if (!current) throw new Error("Заявка не найдена.");
+    if (!PAYMENT_CONFIRMABLE_STATUSES.includes(current.status) || !canTransitionStatus(current.status, "IN_PROGRESS")) {
+      throw new Error("Подтвердить оплату можно только у заявки, которая ждёт оплату.");
+    }
+
+    const updated = await db.exchangeRequest.updateMany({
+      where: { id, status: current.status },
+      data: {
+        status: "IN_PROGRESS",
+        paymentConfirmedAt: new Date(),
+        assignedToId: current.assignedToId ?? staff.id,
+      },
+    });
+    if (updated.count === 0) throw new Error("Статус заявки изменился. Обновите страницу.");
+
+    await writeAudit({
+      actorUserId: staff.id,
+      action: "REQUEST_PAYMENT_CONFIRMED",
+      entityType: "ExchangeRequest",
+      entityId: id,
+      before: { status: current.status },
+      after: { status: "IN_PROGRESS", lateAfterExpiry: current.status === "EXPIRED" },
+    });
+    refreshRequest(id);
+    return { ok: true };
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+    if (error instanceof Error) {
+      if (error.message === "UNAUTHORIZED" || error.message === "FORBIDDEN") {
+        throw error;
+      }
+      throw new Error(error.message);
+    }
+    throw new Error("Не удалось подтвердить оплату.");
   }
 }
 
@@ -294,7 +355,11 @@ export async function rejectRequest(rawId: string, rawReason: string) {
       throw new Error("Нельзя отклонить заявку из текущего состояния.");
     }
 
-    await db.exchangeRequest.update({ where: { id }, data: { status: "REJECTED", rejectionReason: reason } });
+    const rejected = await db.exchangeRequest.updateMany({
+      where: { id, status: current.status },
+      data: { status: "REJECTED", rejectionReason: reason },
+    });
+    if (rejected.count === 0) throw new Error("Статус заявки изменился. Обновите страницу.");
     await writeAudit({
       actorUserId: staff.id,
       action: "REQUEST_REJECTED",

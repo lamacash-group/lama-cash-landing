@@ -288,9 +288,14 @@ export async function getRateSnapshot(
   if (violation) throw new AmountOutOfLimitsError(violation, limits, giveCurrency);
 
   const capturedAt = new Date().toISOString();
+  const currencyInfo = (rec: typeof giveRec) =>
+    rec ? { ticker: rec.ticker, assetCategory: rec.assetCategory, network: rec.network, rateTicker: rec.rateTicker } : null;
   return {
     ...calculation,
     limits,
+    /** Категории и сети валют из БД: по ним сервер выбирает поля реквизитов и сеть адреса депозита. */
+    giveCurrencyInfo: currencyInfo(giveRec),
+    getCurrencyInfo: currencyInfo(getRec),
     getAmount: Number(calculation.getAmount.toFixed(calculation.getAmount >= 100 ? 2 : 4)),
     snapshot: {
       pair: `${giveCurrency}-${getCurrency}`,

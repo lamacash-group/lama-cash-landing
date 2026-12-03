@@ -14,11 +14,20 @@ enum UserRole {
   PARTNER
 }
 
+/// Жизненный цикл заявки (lib/requests/order-flow.ts):
+/// NEW — реквизитов для оплаты онлайн нет (наличные или нет адреса/реквизитов, оператор свяжется);
+/// AWAITING_PAYMENT — клиенту выдан адрес депозита или фиатные реквизиты, курс зафиксирован до expiresAt;
+/// PAYMENT_CHECK — клиент нажал «Я оплатил»; IN_PROGRESS — оплата получена, идёт выплата;
+/// EXPIRED — срок оплаты истёк; CANCELLED — отменена клиентом; COMPLETED/REJECTED — финал.
 enum RequestStatus {
   NEW
+  AWAITING_PAYMENT
+  PAYMENT_CHECK
   IN_PROGRESS
   COMPLETED
   REJECTED
+  CANCELLED
+  EXPIRED
 }
 
 enum AmlStatus {
@@ -52,57 +61,80 @@ enum PayoutStatus {
   REJECTED
 }
 
+/// Откуда взялся адрес депозита. WESTWALLET_MOCK — фейковые адреса mock-режима: в live-режиме не выдаются.
+enum DepositAddressSource {
+  MANUAL
+  WESTWALLET
+  WESTWALLET_MOCK
+}
+
+/// Результат сопоставления входящей транзакции с заявкой (lib/payments/deposit-matching.ts).
+/// MATCHED — оплата принята автоматически; остальные, кроме PENDING, требуют разбора менеджером.
+enum DepositMatchResult {
+  PENDING
+  MATCHED
+  UNDERPAID
+  OVERPAID
+  LATE
+  UNKNOWN_ADDRESS
+  INSPECTION
+}
+
 model User {
-  id                     String            @id @default(cuid())
-  email                  String            @unique
+  id                     String               @id @default(cuid())
+  email                  String               @unique
   name                   String
-  passwordHash           String            @map("password_hash")
-  role                   UserRole          @default(MANAGER)
-  isActive               Boolean           @default(true) @map("is_active")
-  sessionVersion         Int               @default(0) @map("session_version")
-  lastLoginAt            DateTime?         @map("last_login_at")
-  blockedAt              DateTime?         @map("blocked_at")
-  createdAt              DateTime          @default(now()) @map("created_at")
-  updatedAt              DateTime          @updatedAt @map("updated_at")
-  assignedRequests       ExchangeRequest[] @relation("AssignedRequests")
-  overrides              ExchangeRequest[] @relation("FounderOverrides")
-  amlChecks              AmlCheck[]        @relation("AmlCheckActors")
-  auditLogs              AuditLog[]        @relation("AuditActors")
-  updatedSettings        SystemSetting[]   @relation("SettingActors")
-  commissionRules        CommissionRule[]  @relation("CommissionRuleActors")
-  updatedCommissionRules CommissionRule[]  @relation("CommissionRuleUpdaters")
-  partner                Partner?          @relation("PartnerAccount")
-  processedPayouts       PartnerPayout[]   @relation("PayoutProcessors")
+  passwordHash           String               @map("password_hash")
+  role                   UserRole             @default(MANAGER)
+  isActive               Boolean              @default(true) @map("is_active")
+  sessionVersion         Int                  @default(0) @map("session_version")
+  lastLoginAt            DateTime?            @map("last_login_at")
+  blockedAt              DateTime?            @map("blocked_at")
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
+  assignedRequests       ExchangeRequest[]    @relation("AssignedRequests")
+  overrides              ExchangeRequest[]    @relation("FounderOverrides")
+  amlChecks              AmlCheck[]           @relation("AmlCheckActors")
+  auditLogs              AuditLog[]           @relation("AuditActors")
+  updatedSettings        SystemSetting[]      @relation("SettingActors")
+  commissionRules        CommissionRule[]     @relation("CommissionRuleActors")
+  updatedCommissionRules CommissionRule[]     @relation("CommissionRuleUpdaters")
+  partner                Partner?             @relation("PartnerAccount")
+  processedPayouts       PartnerPayout[]      @relation("PayoutProcessors")
+  reviewedDepositTxs     DepositTransaction[] @relation("DepositTxReviewers")
 
   @@index([role, isActive])
   @@map("users")
 }
 
 model CalculatorCurrency {
-  id                   String           @id @default(cuid())
-  ticker               String           @unique
+  id                   String             @id @default(cuid())
+  ticker               String             @unique
   name                 String
   category             String
-  assetCategory        AssetCategory    @default(CRYPTO) @map("asset_category")
-  iconPlaceholderColor String           @map("icon_placeholder_color")
-  iconPath             String?          @map("icon_path")
+  assetCategory        AssetCategory      @default(CRYPTO) @map("asset_category")
+  iconPlaceholderColor String             @map("icon_placeholder_color")
+  iconPath             String?            @map("icon_path")
   /// Тикер рыночного курса (USDT для USDTTRC20/USDTERC20). null = совпадает с ticker.
-  rateTicker           String?          @map("rate_ticker")
+  rateTicker           String?            @map("rate_ticker")
   /// Сеть криптовалюты (TRC20, ERC20, BEP20…). null для фиата и платёжек.
   network              String?
   /// Код позиции по стандарту Obmify/BestChange (USDTTRC20, CASHUSD, BTC). Без кода валюта не попадает в XML-фид.
-  exchangeCode         String?          @unique @map("exchange_code")
+  exchangeCode         String?            @unique @map("exchange_code")
   /// Лимиты суммы в единицах этой валюты: и когда её отдают, и когда получают. null = без ограничения.
-  minAmount            Decimal?         @map("min_amount") @db.Decimal(30, 12)
-  maxAmount            Decimal?         @map("max_amount") @db.Decimal(30, 12)
+  minAmount            Decimal?           @map("min_amount") @db.Decimal(30, 12)
+  maxAmount            Decimal?           @map("max_amount") @db.Decimal(30, 12)
   /// Резерв: сколько этой валюты мы готовы выдать по одной заявке. null = не задан.
-  reserve              Decimal?         @db.Decimal(30, 12)
-  isActive             Boolean          @default(true) @map("is_active")
-  createdAt            DateTime         @default(now()) @map("created_at")
-  updatedAt            DateTime         @updatedAt @map("updated_at")
-  giveRules            CommissionRule[] @relation("CommissionGiveCurrency")
-  getRules             CommissionRule[] @relation("CommissionGetCurrency")
-  currencyRules        CommissionRule[] @relation("CommissionRuleCurrency")
+  reserve              Decimal?           @db.Decimal(30, 12)
+  /// Метки XML-фида Obmify/BestChange для направлений с этой валютой (verifying, cardverify, delivery…), см. lib/rates/feed-params.ts.
+  feedParams           String[]           @default([]) @map("feed_params")
+  isActive             Boolean            @default(true) @map("is_active")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  giveRules            CommissionRule[]   @relation("CommissionGiveCurrency")
+  getRules             CommissionRule[]   @relation("CommissionGetCurrency")
+  currencyRules        CommissionRule[]   @relation("CommissionRuleCurrency")
+  paymentRequisites    PaymentRequisite[]
 
   @@index([isActive, ticker])
   @@map("calculator_currencies")
@@ -173,6 +205,10 @@ model CommissionRule {
 
 model ExchangeRequest {
   id                       String                  @id @default(cuid())
+  /// Короткий номер для клиента и поддержки (#1042). id остаётся внутренним.
+  number                   Int                     @unique @default(autoincrement())
+  /// Секрет ссылки на страницу заявки /order/<token>. null у заявок, созданных до страницы заявки.
+  publicToken              String?                 @unique @map("public_token")
   createdAt                DateTime                @default(now()) @map("created_at")
   updatedAt                DateTime                @updatedAt @map("updated_at")
   status                   RequestStatus           @default(NEW)
@@ -185,6 +221,30 @@ model ExchangeRequest {
   rateValue                Decimal                 @map("rate_value") @db.Decimal(30, 12)
   rateSnapshot             Json                    @map("rate_snapshot")
   rateCapturedAt           DateTime                @map("rate_captured_at")
+  giveCategory             AssetCategory?          @map("give_category")
+  getCategory              AssetCategory?          @map("get_category")
+  /// До какого момента действует зафиксированный курс и ждём оплату (AWAITING_PAYMENT → EXPIRED).
+  expiresAt                DateTime?               @map("expires_at")
+  depositAddressId         String?                 @map("deposit_address_id")
+  depositAddressRef        DepositAddress?         @relation(fields: [depositAddressId], references: [id], onDelete: SetNull)
+  /// Копия адреса на момент выдачи: строка в пуле может измениться, а клиенту показан этот.
+  depositAddress           String?                 @map("deposit_address")
+  depositNetwork           String?                 @map("deposit_network")
+  depositMemo              String?                 @map("deposit_memo")
+  /// Реквизиты для оплаты фиатом (giveCategory = PAYMENT), выданные из пула PaymentRequisite.
+  paymentRequisiteId       String?                 @map("payment_requisite_id")
+  paymentRequisiteRef      PaymentRequisite?       @relation(fields: [paymentRequisiteId], references: [id], onDelete: SetNull)
+  /// Копия реквизитов на момент выдачи: строку в пуле могут изменить или удалить, а клиенту показаны эти.
+  paymentAccount           String?                 @map("payment_account")
+  paymentHolder            String?                 @map("payment_holder")
+  paymentInstructions      String?                 @map("payment_instructions")
+  clientTxHash             String?                 @map("client_tx_hash")
+  clientPaidAt             DateTime?               @map("client_paid_at")
+  paymentConfirmedAt       DateTime?               @map("payment_confirmed_at")
+  cancelledAt              DateTime?               @map("cancelled_at")
+  /// Реквизиты получения фиата на платёжку/карту (getCategory = PAYMENT).
+  recipientAccount         String?                 @map("recipient_account")
+  recipientName            String?                 @map("recipient_name")
   telegramUsername         String                  @map("telegram_username")
   phone                    String?
   email                    String?
@@ -192,6 +252,8 @@ model ExchangeRequest {
   walletAddress            String?                 @map("wallet_address")
   walletAsset              String?                 @map("wallet_asset")
   walletNetwork            String?                 @map("wallet_network")
+  /// Memo/tag для сетей, где он нужен (TON, XRP, XLM…).
+  walletMemo               String?                 @map("wallet_memo")
   comment                  String?
   managerNotes             String?                 @map("manager_notes")
   amlStatus                AmlStatus               @default(NOT_CHECKED) @map("aml_status")
@@ -215,12 +277,116 @@ model ExchangeRequest {
   /// Вознаграждение партнёра в USD (USDT-эквивалент), начисляется при переходе в COMPLETED.
   partnerRewardAmount      Decimal?                @map("partner_reward_amount") @db.Decimal(18, 8)
   amlChecks                AmlCheck[]
+  depositTransactions      DepositTransaction[]
 
   @@index([status, createdAt])
   @@index([requiresAttention, createdAt])
   @@index([assignedToId, status])
   @@index([partnerId, createdAt])
+  @@index([status, expiresAt])
   @@map("exchange_requests")
+}
+
+/// Адрес приёма крипты от клиента. Выдаётся заявке провайдером из lib/payments/deposit-address.ts.
+/// Обычный адрес выдаётся один раз (lockedByRequestId) и сам в пул не возвращается: поздний платёж
+/// на него не должен попасть в чужую заявку. isReusable — общий адрес (тестовый или до появления пула).
+model DepositAddress {
+  id                String               @id @default(cuid())
+  /// Ключ сети: TRC20, ERC20, BEP20, BTC, LTC… (chainOf() в lib/requests/order-flow.ts).
+  network           String
+  address           String
+  memo              String?
+  label             String?
+  isReusable        Boolean              @default(false) @map("is_reusable")
+  isActive          Boolean              @default(true) @map("is_active")
+  lockedByRequestId String?              @unique @map("locked_by_request_id")
+  timesAssigned     Int                  @default(0) @map("times_assigned")
+  lastAssignedAt    DateTime?            @map("last_assigned_at")
+  /// MANUAL — добавлен в админке; WESTWALLET — сгенерирован через API процессинга (lib/payments/westwallet/pool.ts).
+  source            DepositAddressSource @default(MANUAL)
+  /// Тикер процессинга (USDTTRC, BTC…): адрес WestWallet принимает только эту монету.
+  externalCurrency  String?              @map("external_currency")
+  /// label адреса в WestWallet (= id строки): по нему ищется транзакция.
+  externalLabel     String?              @unique @map("external_label")
+  /// Последняя ленивая проверка входящих по адресу (троттлинг запросов к процессингу).
+  lastCheckedAt     DateTime?            @map("last_checked_at")
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+  requests          ExchangeRequest[]
+  transactions      DepositTransaction[]
+
+  @@unique([network, address])
+  @@index([network, isActive, isReusable])
+  @@index([source, externalCurrency, isActive])
+  @@map("deposit_addresses")
+}
+
+/// Реквизиты приёма фиата (карта, IBAN, email PayPal/Payoneer, @tag Wise/Revolut) для валюты категории PAYMENT.
+/// Добавляются вручную в /admin/payment-requisites. Реквизиты общие: выдаются заявкам по очереди
+/// (lib/payments/payment-requisites.ts), платёж оператор сверяет по сумме и отправителю.
+model PaymentRequisite {
+  id             String             @id @default(cuid())
+  currencyId     String             @map("currency_id")
+  currency       CalculatorCurrency @relation(fields: [currencyId], references: [id], onDelete: Cascade)
+  /// Номер карты, IBAN, email или @tag, на который клиент платит.
+  account        String
+  /// Имя получателя, как его видит клиент в приложении банка.
+  holderName     String?            @map("holder_name")
+  /// Подсказка клиенту: «только Friends & Family», «в комментарии укажите номер заявки»…
+  instructions   String?
+  /// Подпись для менеджеров, клиенту не показывается.
+  label          String?
+  isActive       Boolean            @default(true) @map("is_active")
+  timesAssigned  Int                @default(0) @map("times_assigned")
+  lastAssignedAt DateTime?          @map("last_assigned_at")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+  requests       ExchangeRequest[]
+
+  @@index([currencyId, isActive])
+  @@map("payment_requisites")
+}
+
+/// Входящая транзакция от процессинга (IPN, сверка по расписанию, ленивая проверка).
+/// Одна строка на транзакцию процессинга: повторная обработка обновляет её (upsert по provider + externalId).
+model DepositTransaction {
+  id               String             @id @default(cuid())
+  /// westwallet | westwallet_mock
+  provider         String
+  /// id транзакции в процессинге.
+  externalId       String             @map("external_id")
+  requestId        String?            @map("request_id")
+  request          ExchangeRequest?   @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  depositAddressId String?            @map("deposit_address_id")
+  depositAddress   DepositAddress?    @relation(fields: [depositAddressId], references: [id], onDelete: SetNull)
+  address          String
+  memo             String?
+  /// Тикер процессинга (USDTTRC).
+  currency         String
+  amount           Decimal            @db.Decimal(30, 12)
+  fee              Decimal?           @db.Decimal(30, 12)
+  /// Статус процессинга: pending | completed | inspection | …
+  status           String
+  confirmations    Int                @default(0)
+  txHash           String?            @map("tx_hash")
+  matchResult      DepositMatchResult @default(PENDING) @map("match_result")
+  raw              Json
+  /// Когда мы впервые узнали о транзакции: решает, пришла ли оплата до конца срока заявки.
+  firstSeenAt      DateTime           @default(now()) @map("first_seen_at")
+  completedAt      DateTime?          @map("completed_at")
+  /// Менеджер разобрал проблемную транзакцию (недоплата, поздняя оплата…).
+  reviewedAt       DateTime?          @map("reviewed_at")
+  reviewedById     String?            @map("reviewed_by_id")
+  reviewedBy       User?              @relation("DepositTxReviewers", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewNote       String?            @map("review_note")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  @@unique([provider, externalId])
+  @@index([requestId, createdAt])
+  @@index([matchResult, reviewedAt])
+  @@index([address])
+  @@map("deposit_transactions")
 }
 
 model SystemSetting {

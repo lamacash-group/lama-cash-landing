@@ -1,3 +1,4 @@
+import { sanitizeFeedParams } from "@/lib/rates/feed-params";
 import { z } from "zod";
 
 export const commissionRuleInputSchema = z.object({
@@ -77,6 +78,8 @@ export const currencySettingsSchema = z
     minAmount: optionalAmount,
     maxAmount: optionalAmount,
     reserve: optionalAmount,
+    /** Метки фида; неизвестные значения отбрасываются, порядок нормализуется. */
+    feedParams: z.array(z.string().trim().max(20)).max(10).default([]).transform((values) => sanitizeFeedParams(values)),
     isActive: z.boolean(),
   })
   .refine((v) => v.minAmount === null || v.maxAmount === null || v.minAmount <= v.maxAmount, {

@@ -22,6 +22,7 @@ export default async function AdminCalculatorPage() {
       minAmount: currency.minAmount?.toNumber() ?? null,
       maxAmount: currency.maxAmount?.toNumber() ?? null,
       reserve: currency.reserve?.toNumber() ?? null,
+      feedParams: currency.feedParams,
     })),
     countries: raw.countries.map(({ id, name, isActive }) => ({ id, name, isActive })),
     cities: raw.cities.map(({ id, name, countryId, exchangeCode, isActive, country }) => ({

@@ -2,16 +2,19 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { getRiskColor } from "@/lib/domain/policy";
-import { Prisma } from "@prisma/client";
+import { Prisma, type RequestStatus } from "@prisma/client";
+import { expireOverdueRequests } from "@/lib/requests/order-service";
+import { checkRequestDepositsLazily } from "@/lib/payments/westwallet/sync";
 
 export type RequestFilters = {
-  status?: "NEW" | "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+  status?: RequestStatus;
   attention?: boolean;
   search?: string;
 };
 
 
 export async function getRequests(filters: RequestFilters = {}) {
+  await expireOverdueRequests();
   const thresholdSetting = await db.systemSetting.findUnique({ where: { key: "risk_threshold_percent" } });
   const threshold = typeof thresholdSetting?.value === "number" ? thresholdSetting.value : 50;
   const search = filters.search?.trim();
@@ -22,6 +25,9 @@ export async function getRequests(filters: RequestFilters = {}) {
       ...(search ? {
         OR: [
           { id: { contains: search, mode: "insensitive" } },
+          ...(/^\d{1,9}$/.test(search) ? [{ number: Number(search) }] : []),
+          { depositAddress: { contains: search, mode: "insensitive" } },
+          { clientTxHash: { contains: search, mode: "insensitive" } },
           { telegramUsername: { contains: search, mode: "insensitive" } },
           { email: { contains: search, mode: "insensitive" } },
           { phone: { contains: search, mode: "insensitive" } },
@@ -48,6 +54,12 @@ export async function getRequests(filters: RequestFilters = {}) {
 }
 
 export async function getRequestById(id: string) {
+  // Ленивая проверка входящих по адресу заявки (троттлинг 30 с), до просрочки
+  const current = await db.exchangeRequest.findUnique({ where: { id }, select: { status: true, paymentConfirmedAt: true, depositAddressId: true } });
+  if (current?.depositAddressId && (current.status === "AWAITING_PAYMENT" || (current.status === "PAYMENT_CHECK" && !current.paymentConfirmedAt))) {
+    await checkRequestDepositsLazily(id);
+  }
+  await expireOverdueRequests();
   const threshold = await getRiskThreshold();
   const request = await db.exchangeRequest.findUnique({
     where: { id },

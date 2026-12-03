@@ -8,8 +8,14 @@ import type {CalculatorConfig, CalculatorCurrencyData, CalculatorLocationData} f
 import {calculateExchangeWithFee} from "@/lib/rates/fee-calculator";
 import {currencyLabel, findCurrencyByCode, rateKeyOf} from "@/lib/rates/currency-codes";
 import {checkAmountLimits, effectiveRate, resolvePairLimits, roundLimit} from "@/lib/rates/limits";
-import {Link} from "@/app/i18n/navigation";
+import {Link, useRouter} from "@/app/i18n/navigation";
 import {useLocale} from "next-intl";
+import {chainOf, type AssetCategory} from "@/lib/requests/order-flow";
+import {validatePayoutDetails, type PayoutErrorCode, type PayoutField} from "@/lib/requests/payout-details";
+import {PayoutFields, type PayoutValues} from "@/components/Rates/PayoutFields";
+import {OrderReviewDialog, type ReviewData} from "@/components/Rates/OrderReviewDialog";
+
+const EMPTY_PAYOUT: PayoutValues = {walletAddress: "", walletMemo: "", recipientAccount: "", recipientName: "", comment: ""};
 
 const DEFAULT_RATES: Record<string, number> = {
     USD: 1,
@@ -75,6 +81,7 @@ const uiTexts = {
         emailLabel: "Email",
         emailPlaceholder: "name@example.com",
         submitBtn: "НАДІСЛАТИ ЗАЯВКУ",
+        reviewBtn: "ПЕРЕВІРИТИ ЗАЯВКУ",
         submitting: "Надсилаємо…",
         successTitle: "Заявку надіслано",
         successDesc: "Номер заявки: {id}. Менеджер зв’яжеться з вами у Telegram.",
@@ -115,6 +122,7 @@ const uiTexts = {
         emailLabel: "Email",
         emailPlaceholder: "name@example.com",
         submitBtn: "ОТПРАВИТЬ ЗАЯВКУ",
+        reviewBtn: "ПРОВЕРИТЬ ЗАЯВКУ",
         submitting: "Отправляем…",
         successTitle: "Заявка отправлена",
         successDesc: "Номер заявки: {id}. Менеджер свяжется с вами в Telegram.",
@@ -155,6 +163,7 @@ const uiTexts = {
         emailLabel: "Email",
         emailPlaceholder: "name@example.com",
         submitBtn: "SUBMIT REQUEST",
+        reviewBtn: "REVIEW REQUEST",
         submitting: "Submitting…",
         successTitle: "Request Submitted",
         successDesc: "Order ID: {id}. Our manager will contact you on Telegram.",
@@ -197,6 +206,7 @@ export default function Calculator({
                                    }: CalculatorProps = {}) {
     const locale = useLocale() as "uk" | "ru" | "en";
     const t = uiTexts[locale] || uiTexts.uk;
+    const router = useRouter();
 
     const [currentConfig, setCurrentConfig] = useState<CalculatorConfig | undefined>(calculatorConfig);
     const [warningNotice, setWarningNotice] = useState<string | null>(null);
@@ -230,9 +240,17 @@ export default function Calculator({
     const [amlOption, setAmlOption] = useState<"passed" | "not_passed" | "">("");
     const [termsAccepted, setTermsAccepted] = useState(false);
 
+    // Реквизиты получения: набор полей зависит от категории валюты «получаю»
+    const [payout, setPayout] = useState<PayoutValues>(EMPTY_PAYOUT);
+    const [payoutErrors, setPayoutErrors] = useState<Partial<Record<PayoutField, PayoutErrorCode>>>({});
+
     const [contactError, setContactError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [createdRequestId, setCreatedRequestId] = useState<string | null>(null);
+    // Шаг 2: модалка проверки. Заявка создаётся только по «Подтвердить».
+    const [review, setReview] = useState<ReviewData | null>(null);
+    const [reviewOpen, setReviewOpen] = useState(false);
+    const [reviewError, setReviewError] = useState<string | null>(null);
 
     const [isGiveSelectorOpen, setIsGiveSelectorOpen] = useState(false);
     const [isGetSelectorOpen, setIsGetSelectorOpen] = useState(false);
@@ -299,6 +317,10 @@ export default function Calculator({
 
     const giveRateKey = rateKeyOf(giveCurrency);
     const getRateKey = rateKeyOf(getCurrency);
+    const giveCategory: AssetCategory = giveCurrency.assetCategory ?? "CRYPTO";
+    const getCategory: AssetCategory = getCurrency.assetCategory ?? "CRYPTO";
+    const getChain = getCategory === "CRYPTO" ? chainOf(getCurrency) : null;
+    const giveChain = giveCategory === "CRYPTO" ? chainOf(giveCurrency) : null;
 
     const calculateExchange = useCallback((amount: number, giveTicker: string, getTicker: string) => {
         const currentRates = rates || DEFAULT_RATES;
@@ -372,9 +394,28 @@ export default function Calculator({
         setPhone(digitsOnly);
     };
 
-    const handleExchange = async (e: React.FormEvent) => {
+    const handleExchange = (e: React.FormEvent) => {
         e.preventDefault();
         setContactError("");
+
+        const amount = Number(giveAmount.replace(/\s/g, "").replace(",", "."));
+        if (!Number.isFinite(amount) || amount <= 0) {
+            setContactError(t.errors.amount);
+            return;
+        }
+
+        if (limitError) {
+            setContactError(limitError);
+            return;
+        }
+
+        // Та же проверка реквизитов, что и на сервере (lib/requests/payout-details.ts)
+        const payoutCheck = validatePayoutDetails(getCategory, getChain, payout);
+        if (!payoutCheck.ok) {
+            setPayoutErrors(payoutCheck.errors);
+            return;
+        }
+        setPayoutErrors({});
 
         const normalizedTelegram = telegram.trim().replace(/^@+/, "");
         if (!/^[A-Za-z0-9_]{3,32}$/.test(normalizedTelegram)) {
@@ -388,17 +429,6 @@ export default function Calculator({
             return;
         }
 
-        const amount = Number(giveAmount.replace(/\s/g, "").replace(",", "."));
-        if (!Number.isFinite(amount) || amount <= 0) {
-            setContactError(t.errors.amount);
-            return;
-        }
-
-        if (limitError) {
-            setContactError(limitError);
-            return;
-        }
-
         if (!amlOption) {
             setContactError(t.errors.amlOption);
             return;
@@ -409,15 +439,38 @@ export default function Calculator({
             return;
         }
 
+        const rateNum = calculateExchange(1, giveCurrency.ticker, getCurrency.ticker).rate;
+        setReview({
+            giveAmount: String(amount),
+            giveLabel,
+            getAmount,
+            getLabel: currencyLabel(getCurrency),
+            rate: `1 ${giveLabel} = ${formatLimit(Number(rateNum.toPrecision(6)))} ${currencyLabel(getCurrency)}`,
+            giveCategory,
+            getCategory,
+            giveChain,
+            city: `${location.city}, ${location.country}`,
+            telegram: normalizedTelegram,
+            phone: cleanPhone,
+            email: email.trim(),
+            payout,
+        });
+        setReviewError(null);
+        setReviewOpen(true);
+    };
+
+    const submitRequest = async () => {
+        if (!review) return;
         setIsSubmitting(true);
         setWarningNotice(null);
+        setReviewError(null);
 
         try {
             const response = await fetch("/api/exchange-requests", {
                 method: "POST",
                 headers: {"content-type": "application/json"},
                 body: JSON.stringify({
-                    giveAmount: String(amount),
+                    giveAmount: review.giveAmount,
                     giveCurrency: giveCurrency.ticker,
                     getCurrency: getCurrency.ticker,
                     location: {
@@ -426,9 +479,14 @@ export default function Calculator({
                         countryId: location.countryId,
                         cityId: location.id
                     },
-                    telegram: normalizedTelegram,
-                    phone: cleanPhone,
-                    email: email.trim(),
+                    telegram: review.telegram,
+                    phone: review.phone,
+                    email: review.email,
+                    walletAddress: review.payout.walletAddress || undefined,
+                    walletMemo: review.payout.walletMemo || undefined,
+                    recipientAccount: review.payout.recipientAccount || undefined,
+                    recipientName: review.payout.recipientName || undefined,
+                    comment: review.payout.comment.trim() || undefined,
                     idempotencyKey: crypto.randomUUID(),
                     expectedGetAmount: exchangeResult.amountNum,
                     expectedFeePercent: exchangeResult.feePercent,
@@ -439,6 +497,8 @@ export default function Calculator({
             const result = await response.json();
             if (!response.ok) {
                 if (response.status === 409 && result?.error?.code === "QUOTE_CHANGED") {
+                    // Курс сменился: закрываем проверку, показываем новую сумму в форме, клиент проверяет заново
+                    setReviewOpen(false);
                     setWarningNotice(result.error.message || "Комиссия или курс обновились. Проверьте новую сумму и отправьте повторно.");
                     await syncFreshConfig();
                     const fresh = result.freshQuote;
@@ -459,18 +519,29 @@ export default function Calculator({
                     }
                     return;
                 }
+                if (response.status === 400 && result?.error?.code === "PAYOUT_INVALID") {
+                    setReviewOpen(false);
+                    setPayoutErrors(result.error.payoutErrors ?? {});
+                    return;
+                }
                 if (response.status === 422 && result?.error?.code === "AMOUNT_OUT_OF_LIMITS") {
                     // Лимиты поменялись в админке, пока клиент заполнял форму: подтягиваем свежие
                     await syncFreshConfig();
                 }
                 setServerQuote(null);
-                setContactError(result?.error?.message ?? "Не вдалося надіслати заявку. Спробуйте ще раз.");
+                setReviewError(result?.error?.message ?? "Не вдалося надіслати заявку. Спробуйте ще раз.");
                 return;
             }
             setServerQuote(null);
-            setCreatedRequestId(result.requestId);
+            if (result.token) {
+                // Шаг 3: страница заявки с оплатой и статусом. Модалку не закрываем, чтобы не мигала форма.
+                router.push(`/order/${result.token}`);
+                return;
+            }
+            setReviewOpen(false);
+            setCreatedRequestId(String(result.number ?? result.requestId));
         } catch {
-            setContactError(t.errors.network);
+            setReviewError(t.errors.network);
         } finally {
             setIsSubmitting(false);
         }
@@ -490,6 +561,8 @@ export default function Calculator({
                         setCreatedRequestId(null);
                         setTermsAccepted(false);
                         setAmlOption("");
+                        setPayout(EMPTY_PAYOUT);
+                        setReview(null);
                     }}
                     className="mt-6 text-sm font-semibold underline text-[#7134C2] hover:text-black cursor-pointer"
                 >
@@ -586,6 +659,24 @@ export default function Calculator({
                         <span className="text-gray-400">▼</span>
                     </button>
                 </div>
+
+                {/* Реквизиты получения и подсказки по оплате: зависят от категорий валют */}
+                <PayoutFields
+                    giveCategory={giveCategory}
+                    getCategory={getCategory}
+                    getChain={getChain}
+                    city={location.city}
+                    values={payout}
+                    errors={payoutErrors}
+                    onChange={(patch) => {
+                        setPayout((prev) => ({...prev, ...patch}));
+                        setPayoutErrors((prev) => {
+                            const next = {...prev};
+                            for (const key of Object.keys(patch)) delete next[key as PayoutField];
+                            return next;
+                        });
+                    }}
+                />
 
                 {/* Контакты клиента */}
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -729,7 +820,7 @@ export default function Calculator({
                                 <Loader2 className="h-5 w-5 animate-spin"/> {t.submitting}
                             </span>
                         ) : (
-                            t.submitBtn
+                            t.reviewBtn
                         )}
                     </button>
                 </div>
@@ -749,6 +840,14 @@ export default function Calculator({
                     setIsGiveSelectorOpen(false);
                     setIsGetSelectorOpen(false);
                 }}
+            />
+            <OrderReviewDialog
+                open={reviewOpen}
+                onOpenChange={setReviewOpen}
+                data={review}
+                submitting={isSubmitting}
+                error={reviewError}
+                onConfirm={submitRequest}
             />
             <LocationSelector
                 isOpen={isLocationSelectorOpen}

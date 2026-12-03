@@ -19,6 +19,7 @@ npm run test:unit        # node:test через tsx, файлы tests/unit/*.tes
 npm run prisma:generate  # после изменения prisma/schema.prisma
 npm run prisma:migrate   # prisma migrate dev (Neon: DATABASE_URL pooled + DIRECT_URL)
 npm run prisma:seed      # идемпотентный сид, читает .env.local
+npm run westwallet:check # живой API WestWallet dev-ключом (без БД), см. scripts/westwallet-check.ts
 ```
 
 Один тест: `node --import tsx --test tests/unit/fee-calculator.test.ts`.
@@ -67,6 +68,16 @@ sanity/                  CMS-клиент и схемы (blog, review)
 - Вознаграждение начисляется в `completeRequest` **в USD** через `calculateRequestPartnerRewardUsd` (`lib/referral/reward.ts`): `PERCENT_OF_VOLUME` (от объёма) или `PERCENT_OF_PROFIT` (от комиссии), пересчёт по `giveRateInUsd` из `rateSnapshot`.
 - Партнёр — это `User` с ролью `PARTNER`, связанный с `Partner.userId`. Роль изолирована: `verifyCurrentStaff` его не пускает, а в `auth.ts` поле `portal` разделяет вход в `/admin` и `/partner`. Guard'ы партнёра лежат в `lib/auth/require-partner.ts`.
 - FOUNDER управляет партнёрами в `/admin/partners`, выплатами в `/admin/payouts`. Модели Prisma: `Partner`, `ReferralClick`, `PartnerPayout`; enums `PartnerCommissionModel`, `PayoutStatus`.
+
+## Флоу заявки и оплата (подробно: `docs/ADMIN_CRM_FILES.md` §2.11)
+
+- Калькулятор → модалка проверки → `POST /api/exchange-requests` → страница заявки `/[locale]/order/<publicToken>` (noindex, доступ только по секретному токену, не по номеру).
+- Статусы: `NEW`, `AWAITING_PAYMENT`, `PAYMENT_CHECK`, `IN_PROGRESS`, `COMPLETED`, `REJECTED`, `CANCELLED`, `EXPIRED`. Клиентская логика и степпер в чистом `lib/requests/order-flow.ts`, матрица для CRM в `lib/domain/policy.ts`. Курс фиксируется на 30 минут (`ORDER_TTL_MINUTES`), просрочка ленивая (`expireOverdueRequests`).
+- Реквизиты получения проверяет `validatePayoutDetails()` (`lib/requests/payout-details.ts`) по категории валюты из БД, одна функция для формы и сервера.
+- Фиатные реквизиты для платёжек (Wise, Revolut, PayPal…) менеджер добавляет в `/admin/payment-requisites`, выдаёт их `lib/payments/payment-requisites.ts` по очереди. Без адреса/реквизитов и для наличных заявка `NEW` и «ручная» (`isManualOrder`): страница без степпера, только детали и Telegram.
+- Адрес депозита выдаёт `lib/payments/deposit-address.ts` из пула `DepositAddress` (`/admin/deposit-addresses`): сначала адреса WestWallet по тикеру монеты, потом ручные. Новый способ получения адресов (xpub и т.п.) добавляется как `DepositAddressProvider`, код заявки не трогается.
+- WestWallet (подробно: `docs/ADMIN_CRM_FILES.md` §2.12): `WESTWALLET_MODE=off|mock|live`, адреса генерируются заранее в пул (HTTP внутри транзакции заявки нельзя). IPN `/api/webhooks/westwallet`, сверка `/api/cron/westwallet-sync`, ленивая проверка со страницы заявки сходятся в `applyIncomingTransaction()` (`lib/payments/deposit-transactions.ts`). Автоматически только `AWAITING_PAYMENT → PAYMENT_CHECK`; всё спорное уходит в `/admin/payments`.
+- Метки XML-фида (`<param>`) задаются у валюты (`feedParams`), сборка в `lib/rates/feed-params.ts`.
 
 ## Конвенции
 

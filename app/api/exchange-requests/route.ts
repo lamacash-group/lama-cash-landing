@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -7,8 +7,11 @@ import { exchangeRequestSchema } from "@/lib/validation/exchange-request";
 import { AmountOutOfLimitsError, getRateSnapshot, RatesUnavailableError } from "@/lib/rates/rate-service";
 import { roundLimit } from "@/lib/rates/limits";
 import { createExchangeRequest, ReferralPartnerInfo } from "@/lib/requests/request-service";
+import { chainOf } from "@/lib/requests/order-flow";
+import { maskAccount, validatePayoutDetails } from "@/lib/requests/payout-details";
 import { dispatchNewRequestNotification } from "@/lib/notifications/notification-dispatcher";
 import { writeAudit } from "@/lib/audit/audit-service";
+import { topUpWestWalletPool } from "@/lib/payments/westwallet/pool";
 
 export const runtime = "nodejs";
 
@@ -62,6 +65,19 @@ export async function POST(request: Request) {
       }
     }
 
+    // Реквизиты получения зависят от категории валюты в БД, а не от того, что прислал клиент
+    const payout = validatePayoutDetails(
+      calculation.getCurrencyInfo?.assetCategory ?? "CRYPTO",
+      calculation.getCurrencyInfo ? chainOf(calculation.getCurrencyInfo) : null,
+      input,
+    );
+    if (!payout.ok) {
+      return NextResponse.json(
+        { error: { code: "PAYOUT_INVALID", message: "Проверьте реквизиты получения", payoutErrors: payout.errors } },
+        { status: 400 },
+      );
+    }
+
     let referralPartner: ReferralPartnerInfo | null = null;
     const cookieStore = await cookies();
     const refCookieValue = cookieStore.get(REFERRAL_COOKIE_NAME)?.value;
@@ -82,11 +98,36 @@ export async function POST(request: Request) {
       }
     }
 
-    const created = await createExchangeRequest(input, calculation, referralPartner);
+    const { request: created, deposit, requisite } = await createExchangeRequest(input, calculation, payout.value, referralPartner);
+    if (deposit?.provider.startsWith("westwallet")) {
+      // Адрес из пула WestWallet израсходован: пополнить пул после ответа клиенту
+      after(() => topUpWestWalletPool().catch((error) => console.warn("[WestWallet] pool top-up after request failed", error)));
+    }
+    const payoutLine = created.walletAddress
+      ? `Кошелёк клиента: ${created.walletAddress}${created.walletMemo ? ` (memo ${created.walletMemo})` : ""}`
+      : created.recipientAccount
+        ? `Реквизиты: ${maskAccount(created.recipientAccount)}, ${created.recipientName ?? ""}`
+        : `Наличные: ${created.locationCity ?? ""}`;
+    const depositLine = created.giveCategory === "CRYPTO"
+      ? deposit
+        ? `Адрес депозита: ${deposit.address} (${deposit.network}${deposit.shared ? ", общий" : ""})`
+        : "⚠️ Нет свободного адреса депозита для сети: пришлите клиенту реквизиты вручную"
+      : created.giveCategory === "PAYMENT"
+        ? requisite
+          ? `Реквизиты для оплаты: ${maskAccount(requisite.account)}${requisite.holderName ? `, ${requisite.holderName}` : ""}`
+          : `⚠️ Нет активных реквизитов для ${created.giveCurrency}: пришлите клиенту реквизиты в Telegram`
+        : "Оплата наличными: договоритесь с клиентом о встрече";
     const notification = await dispatchNewRequestNotification({
       requestId: created.id,
-      subject: `Новая заявка #${created.id}`,
-      text: `Новая заявка #${created.id}\n${created.giveAmount.toString()} ${created.giveCurrency} → ${created.getAmount.toString()} ${created.getCurrency}\n${created.locationCity ?? ""}\nTelegram: ${created.telegramUsername}`,
+      subject: `Новая заявка #${created.number}`,
+      text: [
+        `Новая заявка #${created.number} · ${created.status}`,
+        `${created.giveAmount.toString()} ${created.giveCurrency} → ${created.getAmount.toString()} ${created.getCurrency}`,
+        created.locationCity ?? "",
+        payoutLine,
+        depositLine,
+        `Telegram: ${created.telegramUsername}`,
+      ].filter(Boolean).join("\n"),
     });
     await writeAudit({
       action: "REQUEST_NOTIFICATION_DISPATCHED",
@@ -94,7 +135,17 @@ export async function POST(request: Request) {
       entityId: created.id,
       metadata: notification,
     });
-    return NextResponse.json({ requestId: created.id, status: created.status, receivedAt: created.createdAt, notification }, { status: 201 });
+    return NextResponse.json(
+      {
+        requestId: created.id,
+        number: created.number,
+        token: created.publicToken,
+        status: created.status,
+        receivedAt: created.createdAt,
+        notification,
+      },
+      { status: 201 },
+    );
   } catch (error) {
     if (error instanceof AmountOutOfLimitsError) {
       const { violation, limits, giveTicker } = error;

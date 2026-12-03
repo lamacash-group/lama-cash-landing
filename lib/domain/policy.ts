@@ -39,12 +39,28 @@ export function canCompleteRequest(input: {
   return input.hasFounderOverride;
 }
 
+/**
+ * Матрица переходов. Клиентские переходы (оплатил, отменил, истёк срок) описаны в lib/requests/order-flow.ts,
+ * здесь же они перечислены, чтобы матрица оставалась полной.
+ * EXPIRED → IN_PROGRESS: платёж пришёл после срока, оператор подтверждает его вручную.
+ */
 const transitions: Record<RequestStatus, RequestStatus[]> = {
-  NEW: ["IN_PROGRESS", "REJECTED"],
+  NEW: ["IN_PROGRESS", "REJECTED", "CANCELLED"],
+  AWAITING_PAYMENT: ["PAYMENT_CHECK", "IN_PROGRESS", "REJECTED", "CANCELLED", "EXPIRED"],
+  PAYMENT_CHECK: ["IN_PROGRESS", "REJECTED"],
   IN_PROGRESS: ["COMPLETED", "REJECTED"],
+  EXPIRED: ["IN_PROGRESS", "REJECTED"],
   COMPLETED: [],
   REJECTED: [],
+  CANCELLED: [],
 };
+
+/** Статусы, из которых оператор подтверждает получение оплаты (→ IN_PROGRESS). */
+export const PAYMENT_CONFIRMABLE_STATUSES: RequestStatus[] = ["NEW", "AWAITING_PAYMENT", "PAYMENT_CHECK", "EXPIRED"];
+
+export function isFinalStatus(status: RequestStatus): boolean {
+  return transitions[status].length === 0;
+}
 
 export function canTransitionStatus(from: RequestStatus, to: RequestStatus): boolean {
   return transitions[from].includes(to);

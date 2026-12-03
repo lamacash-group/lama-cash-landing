@@ -14,6 +14,8 @@ export interface Currency {
   minAmount?: number | null;
   maxAmount?: number | null;
   reserve?: number | null;
+  /** Метки XML-фида (lib/rates/feed-params.ts). */
+  feedParams?: string[];
 }
 
 export interface Location {

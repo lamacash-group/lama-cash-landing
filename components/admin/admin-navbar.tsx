@@ -16,9 +16,10 @@ interface AdminNavbarProps {
         role?: string | null;
     };
     pendingPayouts?: number;
+    paymentsToReview?: number;
 }
 
-export function AdminNavbar({user, pendingPayouts = 0}: AdminNavbarProps) {
+export function AdminNavbar({user, pendingPayouts = 0, paymentsToReview = 0}: AdminNavbarProps) {
     const [isSigningOut, setIsSigningOut] = useState(false);
 
     const handleSignOut = async () => {
@@ -52,6 +53,16 @@ export function AdminNavbar({user, pendingPayouts = 0}: AdminNavbarProps) {
 
                 <nav className="hidden items-center gap-3 md:flex">
                     <Link href="/admin" className="text-sm text-neutral-300 hover:text-white">Заявки</Link>
+                    <Link href="/admin/payments" className="flex items-center gap-1.5 text-sm text-neutral-300 hover:text-white">
+                        Платежи
+                        {paymentsToReview > 0 && (
+                            <span
+                                className="rounded-full bg-red-500/20 border border-red-500/40 px-1.5 text-[10px] font-bold text-red-300">
+                                {paymentsToReview}
+                            </span>
+                        )}
+                    </Link>
+                    <Link href="/admin/payment-requisites" className="text-sm text-neutral-300 hover:text-white">Реквизиты</Link>
                     <Link href="/admin/calculator" className="text-sm text-neutral-300 hover:text-white">Комиссии</Link>
                     {user.role === "FOUNDER" && <>
                         <Link href="/admin/settings"
@@ -59,6 +70,8 @@ export function AdminNavbar({user, pendingPayouts = 0}: AdminNavbarProps) {
                         <Link href="/admin/team" className="text-sm text-neutral-300 hover:text-white">Команда</Link>
                         <Link href="/admin/partners"
                               className="text-sm text-neutral-300 hover:text-white">Партнёры</Link>
+                        <Link href="/admin/deposit-addresses"
+                              className="text-sm text-neutral-300 hover:text-white">Адреса</Link>
                         <Link href="/admin/payouts"
                               className="flex items-center gap-1.5 text-sm text-neutral-300 hover:text-white">
                             Выплаты

@@ -13,6 +13,7 @@ import {
   updateCurrencySettings,
 } from "@/actions/admin/calculator";
 import type { CalculatorAdminData } from "@/lib/rates/calculator-types";
+import { FEED_PARAMS, FEED_PARAM_META, sanitizeFeedParams } from "@/lib/rates/feed-params";
 
 type AdminCurrency = CalculatorAdminData["currencies"][number];
 type AdminCity = CalculatorAdminData["cities"][number];
@@ -24,6 +25,7 @@ type RowState = {
   minAmount: string;
   maxAmount: string;
   reserve: string;
+  feedParams: string[];
   isActive: boolean;
 };
 
@@ -37,6 +39,7 @@ function toRow(c: AdminCurrency): RowState {
     minAmount: c.minAmount?.toString() ?? "",
     maxAmount: c.maxAmount?.toString() ?? "",
     reserve: c.reserve?.toString() ?? "",
+    feedParams: sanitizeFeedParams(c.feedParams),
     isActive: c.isActive,
   };
 }
@@ -106,6 +109,7 @@ export function CurrencySettingsManagement({
         minAmount,
         maxAmount,
         reserve,
+        feedParams: row.feedParams,
         isActive: row.isActive,
       });
       if (!result.ok) {
@@ -169,6 +173,8 @@ export function CurrencySettingsManagement({
               Мин и макс задаются в единицах валюты и действуют на обе стороны: и на сумму «Отдаю», и на сумму «Получаю».
               Резерв ограничивает, сколько этой валюты клиент может получить. Пустое поле означает «без ограничения».
               Калькулятор /rates и сервер проверяют лимиты одной функцией. В XML-фид попадают только валюты с кодом Obmify.
+              Метки фида: <span className="text-neutral-300">manual</span> ставится всегда, остальные добавляются к направлениям с этой валютой
+              (cardverify только когда валюту отдают, delivery только когда получают).
             </p>
           </div>
           <div className="flex gap-2 shrink-0">
@@ -192,6 +198,7 @@ export function CurrencySettingsManagement({
                   <th className="p-2 font-medium">Мин</th>
                   <th className="p-2 font-medium">Макс</th>
                   <th className="p-2 font-medium">Резерв</th>
+                  <th className="p-2 font-medium">Метки фида</th>
                   <th className="p-2 font-medium">Активна</th>
                   <th className="p-2" />
                 </tr>
@@ -223,6 +230,27 @@ export function CurrencySettingsManagement({
                       </td>
                       <td className="p-2 min-w-24">
                         <Input className={cellInput} inputMode="decimal" value={row.reserve} placeholder="не задан" onChange={(e) => patchRow(c, { reserve: e.target.value })} />
+                      </td>
+                      <td className="p-2 min-w-44">
+                        <div className="flex flex-wrap gap-1">
+                          {FEED_PARAMS.map((param) => {
+                            const on = row.feedParams.includes(param);
+                            return (
+                              <button
+                                key={param}
+                                type="button"
+                                title={FEED_PARAM_META[param].hint}
+                                aria-pressed={on}
+                                onClick={() => patchRow(c, {
+                                  feedParams: sanitizeFeedParams(on ? row.feedParams.filter((p) => p !== param) : [...row.feedParams, param]),
+                                })}
+                                className={`rounded border px-1.5 py-0.5 text-[10px] cursor-pointer ${on ? "border-[#5EF6BA]/60 bg-[#5EF6BA]/10 text-[#5EF6BA]" : "border-neutral-700 text-neutral-500 hover:text-neutral-300"}`}
+                              >
+                                {FEED_PARAM_META[param].label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </td>
                       <td className="p-2 text-center">
                         <input type="checkbox" className="h-4 w-4 accent-[#5EF6BA] cursor-pointer" checked={row.isActive} onChange={(e) => patchRow(c, { isActive: e.target.checked })} />
