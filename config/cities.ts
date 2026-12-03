@@ -87,9 +87,9 @@ export const citiesConfig: Record<string, CityConfig> = {
       en: "Secure Crypto Exchange in Kyiv",
     },
     leadText: {
-      uk: "Купівля та продаж USDT, BTC і ETH за готівковий USD або UAH. Закритий VIP-офіс у центрі Києва (Печерськ) та броньована доставка від $30 000.",
-      ru: "Покупка и продажа USDT, BTC и ETH за наличные USD или UAH. Закрытый VIP-офис в центре Киева (Печерск) и бронированная доставка от $30 000.",
-      en: "Buy and sell USDT, BTC, and ETH for cash USD or UAH. Private VIP branch in central Kyiv (Pechersk) and armored courier delivery from $30,000.",
+      uk: "Купівля та продаж USDT, BTC і ETH за готівковий USD або UAH. Офіс у центрі Києва (Печерськ) та броньована доставка від $30 000.",
+      ru: "Покупка и продажа USDT, BTC и ETH за наличные USD или UAH. Офис в центре Киева (Печерск) и бронированная доставка от $30 000.",
+      en: "Buy and sell USDT, BTC, and ETH for cash USD or UAH. Office in central Kyiv (Pechersk) and armored courier delivery from $30,000.",
     },
     quickFacts: [
       {
@@ -134,9 +134,9 @@ export const citiesConfig: Record<string, CityConfig> = {
       {
         iconName: "shield",
         label: {
-          uk: "Закрита VIP-каса",
-          ru: "Закрытая VIP-касса",
-          en: "Private VIP Desk",
+          uk: "Офіс",
+          ru: "Офис",
+          en: "Office",
         },
         note: {
           uk: "детектори та охорона",
@@ -205,7 +205,7 @@ export const citiesConfig: Record<string, CityConfig> = {
         ],
       },
       ru: {
-        lead: "Криптообмен в Киеве с Lama Cash сочетает скорость современных цифровых транзакций и надежность физической VIP-кассы в центре столицы на Печерске.",
+        lead: "Криптообмен в Киеве с Lama Cash сочетает скорость современных цифровых транзакций и надежность физического офиса в центре столицы на Печерске.",
         sections: [
           {
             title: "Локация на Печерске и политика конфиденциальности",
@@ -360,9 +360,9 @@ export const citiesConfig: Record<string, CityConfig> = {
       en: "Crypto Exchange in Lviv",
     },
     leadText: {
-      uk: "Швидкий і безпечний обмін USDT на готівкові долари та євро у Львові. Затишний VIP-офіс у Галицькому районі біля центру та доставка від $30 000.",
-      ru: "Быстрый и безопасный обмен USDT на наличные доллары и евро во Львове. Уютный VIP-офис в Галицком районе возле центра и доставка от $30 000.",
-      en: "Fast and secure USDT exchange for cash USD and EUR in Lviv. Private VIP desk in Halytskyi district near city center and delivery from $30,000.",
+      uk: "Швидкий і безпечний обмін USDT на готівкові долари та євро у Львові. Офіс у Галицькому районі біля центру та доставка від $30 000.",
+      ru: "Быстрый и безопасный обмен USDT на наличные доллары и евро во Львове. Офис в Галицком районе возле центра и доставка от $30 000.",
+      en: "Fast and secure USDT exchange for cash USD and EUR in Lviv. Office in Halytskyi district near city center and delivery from $30,000.",
     },
     quickFacts: [
       {
@@ -612,9 +612,9 @@ export const citiesConfig: Record<string, CityConfig> = {
       en: "Reliable Crypto Exchange in Odesa",
     },
     leadText: {
-      uk: "Обмін USDT, Bitcoin та Ethereum на готівку в Одесі. VIP-каса у Приморському районі (Аркадія), готівкові USD/EUR та адресна інкасація від $30 000.",
-      ru: "Обмен USDT, Bitcoin и Ethereum на наличные в Одессе. VIP-касса в Приморском районе (Аркадия), наличные USD/EUR и адресная инкассация от $30 000.",
-      en: "Exchange USDT, Bitcoin, and Ethereum for cash in Odesa. VIP desk in Prymorskyi district (Arcadia), USD/EUR cash liquidity, and delivery from $30,000.",
+      uk: "Обмін USDT, Bitcoin та Ethereum на готівку в Одесі. Офіс у Приморському районі (Аркадія), готівкові USD/EUR та адресна інкасація від $30 000.",
+      ru: "Обмен USDT, Bitcoin и Ethereum на наличные в Одессе. Офис в Приморском районе (Аркадия), наличные USD/EUR и адресная инкассация от $30 000.",
+      en: "Exchange USDT, Bitcoin, and Ethereum for cash in Odesa. Office in Prymorskyi district (Arcadia), USD/EUR cash liquidity, and delivery from $30,000.",
     },
     quickFacts: [
       {
@@ -744,12 +744,12 @@ export const citiesConfig: Record<string, CityConfig> = {
         ],
       },
       en: {
-        lead: "Fast and reliable crypto cash operations in Odesa with private desks in Prymorskyi district and prompt delivery.",
+        lead: "Fast and reliable crypto cash operations in Odesa with an office in Prymorskyi district and prompt delivery.",
         sections: [
           {
             title: "Prymorskyi district & Arcadia location",
             content:
-              "Our Odesa VIP office operates in the coastal business sector of Prymorskyi district / Arcadia with restricted verified access.",
+              "Our Odesa office operates in the coastal business sector of Prymorskyi district / Arcadia with restricted verified access.",
           },
           {
             title: "Direct delivery to Arcadia and Fontan residences from $30,000",

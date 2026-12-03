@@ -110,11 +110,11 @@ export function ExchangeDirections() {
     return (
         <div
             aria-labelledby="exchange-directions-heading"
-            className="w-full bg-[#E6E6E6] py-16 px-4 md:px-8"
+            className="w-full bg-[#E6E6E6] py-12 px-4 md:px-8"
         >
             <div className="max-w-[1320px] mx-auto">
                 {/* Заголовок + Посилання на повний список тарифів */}
-                <header className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
                     <div>
                       <span
                           className="inline-block px-3 py-1 bg-black/5 text-[#7134C2] rounded-full text-xs font-semibold tracking-wide uppercase mb-2 font-rubik">
@@ -143,7 +143,7 @@ export function ExchangeDirections() {
                           ↗
                         </span>
                     </Link>
-                </header>
+                </div>
 
                 {/* 4x2 Грід карток */}
                 <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 list-none p-0 m-0">
@@ -167,7 +167,7 @@ export function ExchangeDirections() {
                                         give: item.giveCurrency,
                                         receive: item.receiveCurrency
                                     })}
-                                    className={`group relative overflow-hidden rounded-3xl p-5 md:p-6 bg-linear-to-b ${visual.cardBg} border border-white/60 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between w-full`}
+                                    className={`group relative overflow-hidden rounded-3xl p-4 md:p-6 bg-linear-to-b ${visual.cardBg} border border-white/60 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between w-full`}
                                 >
                                     <article className="flex flex-col h-full justify-between">
                                         <div>
@@ -188,7 +188,7 @@ export function ExchangeDirections() {
                                             </p>
 
                                             <div
-                                                className="mt-4 pt-3 border-t border-black/5 flex items-center justify-between text-[11px] text-gray-500 font-rubik">
+                                                className="mt-2 pt-3 border-t border-black/5 flex items-center justify-between text-[11px] text-gray-500 font-rubik">
                                               <span>
                                                 {t("minAmountLabel")} <strong className="text-gray-800">
                                                   {displayMinAmount}
@@ -200,7 +200,7 @@ export function ExchangeDirections() {
                                             </div>
                                         </div>
 
-                                        <div className="mt-6 flex items-center justify-between pt-2">
+                                        <div className="mt-4 flex items-center justify-between">
                                           <span
                                               className="text-xs font-bold uppercase tracking-wider text-[#171717] group-hover:text-[#3C157F] font-georgia">
                                             {t("exchangeCta")}

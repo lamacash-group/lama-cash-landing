@@ -27,6 +27,16 @@ export function currencyLabel(currency: CodedCurrency): string {
   return currency.network ? `${base} ${currency.network}` : base;
 }
 
+/**
+ * Пересчёт суммы в другую валюту с сохранением стоимости в USD (курсы — цена 1 единицы в USD).
+ * 1000 USDT → BTC даст ~0.018, а не 1000 BTC. null, если курса нет. Округление для поля ввода.
+ */
+export function convertAmountKeepingUsd(amount: number, fromUsd: number | undefined, toUsd: number | undefined): string | null {
+  if (!(amount > 0) || !fromUsd || !toUsd || fromUsd <= 0 || toUsd <= 0) return null;
+  const converted = (amount * fromUsd) / toUsd;
+  return String(converted >= 100 ? Math.round(converted) : Number(converted.toPrecision(4)));
+}
+
 function norm(value: string): string {
   return value.trim().toUpperCase().replace(/[\s_-]+/g, "");
 }

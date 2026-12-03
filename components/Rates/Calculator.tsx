@@ -1,12 +1,12 @@
 "use client";
-import React, {useState, useEffect, useCallback} from "react";
+import React, {useState, useEffect, useCallback, useEffectEvent} from "react";
 import {currencies as fallbackCurrencies, locations as fallbackLocations} from "@/lib/data/calculator-mocks";
 import {CurrencySelector} from "@/components/Rates/CurrencySelector";
 import {LocationSelector} from "@/components/Rates/LocationSelector";
 import {ChevronDown, CheckCircle2, Loader2, ShieldAlert} from "lucide-react";
 import type {CalculatorConfig, CalculatorCurrencyData, CalculatorLocationData} from "@/lib/rates/calculator-types";
 import {calculateExchangeWithFee} from "@/lib/rates/fee-calculator";
-import {currencyLabel, findCurrencyByCode, rateKeyOf} from "@/lib/rates/currency-codes";
+import {convertAmountKeepingUsd, currencyLabel, findCurrencyByCode, rateKeyOf} from "@/lib/rates/currency-codes";
 import {checkAmountLimits, effectiveRate, resolvePairLimits, roundLimit} from "@/lib/rates/limits";
 import {Link, useRouter} from "@/app/i18n/navigation";
 import {useLocale} from "next-intl";
@@ -14,6 +14,7 @@ import {chainOf, type AssetCategory} from "@/lib/requests/order-flow";
 import {validatePayoutDetails, type PayoutErrorCode, type PayoutField} from "@/lib/requests/payout-details";
 import {PayoutFields, type PayoutValues} from "@/components/Rates/PayoutFields";
 import {OrderReviewDialog, type ReviewData} from "@/components/Rates/OrderReviewDialog";
+import {CALCULATOR_PRESET_EVENT, type CalculatorPresetDetail} from "@/lib/rates/calculator-preset-event";
 
 const EMPTY_PAYOUT: PayoutValues = {walletAddress: "", walletMemo: "", recipientAccount: "", recipientName: "", comment: ""};
 
@@ -334,6 +335,36 @@ export default function Calculator({
             window.removeEventListener("focus", handleWindowFocus);
         };
     }, [syncFreshConfig]);
+
+    // Подстановка пары извне (блок популярных пар на странице города): см. lib/rates/calculator-preset-event.ts
+    const applyPreset = useEffectEvent((detail: CalculatorPresetDetail) => {
+        const nextGive = findCurrencyByCode(detail.give, availableCurrencies);
+        const nextGet = findCurrencyByCode(detail.get, availableCurrencies);
+
+        if (nextGive && nextGive.ticker !== giveCurrency.ticker) {
+            // Сохраняем стоимость суммы в USD: 1000 USDT → BTC даст ~0.018 BTC, а не 1000 BTC
+            const converted = convertAmountKeepingUsd(
+                parseFloat(giveAmount.replace(/\s/g, "").replace(",", ".")),
+                rates[rateKeyOf(giveCurrency)],
+                rates[rateKeyOf(nextGive)],
+            );
+            if (converted) setGiveAmount(converted);
+            setGiveCurrency(nextGive);
+        }
+        if (nextGet && nextGet.ticker !== (nextGive ?? giveCurrency).ticker) {
+            setGetCurrency(nextGet);
+        }
+        const nextLocation = detail.locationId
+            ? availableLocations.find((l) => l.id === detail.locationId)
+            : undefined;
+        if (nextLocation) setLocation(nextLocation);
+    });
+
+    useEffect(() => {
+        const handler = (e: Event) => applyPreset((e as CustomEvent<CalculatorPresetDetail>).detail ?? {});
+        window.addEventListener(CALCULATOR_PRESET_EVENT, handler);
+        return () => window.removeEventListener(CALCULATOR_PRESET_EVENT, handler);
+    }, []);
 
     const giveRateKey = rateKeyOf(giveCurrency);
     const getRateKey = rateKeyOf(getCurrency);

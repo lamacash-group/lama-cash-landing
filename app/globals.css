@@ -14,6 +14,13 @@
     0% { transform: translateX(0%); }
     100% { transform: translateX(-50%); }
   }
+
+  --animate-nudge-x: nudge-x 1.6s ease-in-out infinite;
+
+  @keyframes nudge-x {
+    0%, 60%, 100% { transform: translateX(0); }
+    30% { transform: translateX(4px); }
+  }
 }
 
 @theme inline {

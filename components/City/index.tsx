@@ -1,6 +1,7 @@
 import {useLocale, useTranslations} from "next-intl";
 import {Link} from "@/app/i18n/navigation";
 import {citiesConfig, CityConfig} from "@/config/cities";
+import {CityScroller} from "./CityScroller";
 
 
 export function CityLocations() {
@@ -14,7 +15,7 @@ export function CityLocations() {
             aria-labelledby="cities-heading"
             className="w-full bg-[#171717] py-16 px-4 md:px-8 border-b border-white/5"
         >
-            <div className="max-w-[1320px] mx-auto">
+            <div className="max-w-330 mx-auto">
                 {/* Заголовок */}
                 <header className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
                     <div>
@@ -34,8 +35,8 @@ export function CityLocations() {
                     </p>
                 </header>
 
-                {/* Сітка міст */}
-                <ul className="grid grid-cols-1 md:grid-cols-3 gap-6 list-none p-0 m-0">
+                {/* Горизонтальна стрічка кас */}
+                <CityScroller prevLabel={t("prevAria")} nextLabel={t("nextAria")}>
                     {citiesList.map((city: CityConfig) => {
                         const cityName = city.cityName[locale] || city.cityName["uk"];
                         const pinFact = city.quickFacts.find((f) => f.iconName === "pin");
@@ -47,16 +48,19 @@ export function CityLocations() {
                                 : t("courierDelivery");
 
                         return (
-                            <li key={city.slug} className="flex">
+                            <li
+                                key={city.slug}
+                                className="flex shrink-0 snap-start basis-[85%] sm:basis-[60%] md:basis-[46%] lg:basis-[38%]"
+                            >
                                 <article
                                     className="group relative bg-[#212124] hover:bg-[#28282D] transition-all duration-300 rounded-3xl p-6 md:p-8 flex flex-col justify-between border border-white/10 hover:border-[#7134C2]/50 shadow-xl w-full">
                                     <div>
-                                        <div className="flex items-center justify-between mb-6">
+                                        <div className="flex items-center justify-between gap-3 mb-6">
                                             <span
                                                 className="text-[11px] font-semibold tracking-wider uppercase px-3 py-1 rounded-full bg-[#3C157F]/60 text-[#C7A7FF] border border-[#7134C2]/40 font-getvoip">
                                                 {districtText}
                                             </span>
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
                                                 <span className="w-2 h-2 rounded-full bg-[#5FF6BA] animate-pulse"/>
                                                 <span
                                                     className="text-xs text-[#5FF6BA] font-medium font-rubik">
@@ -126,7 +130,7 @@ export function CityLocations() {
                             </li>
                         );
                     })}
-                </ul>
+                </CityScroller>
             </div>
         </div>
     );

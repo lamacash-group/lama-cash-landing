@@ -17,11 +17,18 @@ import {
 import {SectionHeading} from "@/components/shared/SectionHeading";
 import {getCanonicalUrl, getAlternateLanguages} from "@/lib/seo";
 import {getCalculatorConfig} from "@/lib/rates/calculator-config";
+import {convertAmountKeepingUsd, findCurrencyByCode, rateKeyOf, resolveCalculatorPreset} from "@/lib/rates/currency-codes";
+import {getServerRates} from "@/lib/rates/rate-service";
+import {CityPairLink} from "@/components/City/CityPairLink";
+
+const CALCULATOR_ID = "city-calculator";
+const DEFAULT_AMOUNT_USD = "1000";
 
 export const dynamic = "force-dynamic";
 
 type Props = {
     params: Promise<{ locale: string; slug: string }>;
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export function generateStaticParams() {
@@ -100,7 +107,7 @@ const getFactIcon = (name: string) => {
     }
 };
 
-export default async function CityPage({params}: Props) {
+export default async function CityPage({params, searchParams}: Props) {
     const {locale, slug} = await params;
     const config = getCityConfig(slug);
 
@@ -108,7 +115,34 @@ export default async function CityPage({params}: Props) {
         notFound();
     }
 
-    const calculatorConfig = await getCalculatorConfig();
+    const [calculatorConfig, query] = await Promise.all([getCalculatorConfig(), searchParams]);
+    const {currencies, locations} = calculatorConfig;
+
+    // Локация калькулятора для этого города (названия в БД на украинском)
+    const cityLocationId = locations.find(
+        (l) => l.city.toLowerCase() === config.cityName.uk.toLowerCase(),
+    )?.id;
+    // ?from=&to= из блока популярных пар (ссылкой можно поделиться)
+    const preset = resolveCalculatorPreset(query, currencies, locations);
+    let initialAmount = preset.amount ?? DEFAULT_AMOUNT_USD;
+    const presetGive = preset.giveTicker ? currencies.find((c) => c.ticker === preset.giveTicker) : undefined;
+    if (!preset.amount && presetGive) {
+        // Без ?amount= сумма по умолчанию — те же $1000 в валюте «отдаю» (иначе 1000 BTC)
+        const {rates} = await getServerRates();
+        initialAmount = convertAmountKeepingUsd(Number(DEFAULT_AMOUNT_USD), 1, rates[rateKeyOf(presetGive)]) ?? initialAmount;
+    }
+
+    // Пара → коды валют калькулятора. Нет валюты в калькуляторе (например «Картка»): карточка только прокручивает
+    const pairPreset = (from: string, to: string) => {
+        const give = findCurrencyByCode(from, currencies);
+        const get = findCurrencyByCode(to, currencies);
+        if (!give || !get || give.ticker === get.ticker) return undefined;
+        return {
+            give: give.exchangeCode || give.ticker,
+            get: get.exchangeCode || get.ticker,
+            locationId: cityLocationId,
+        };
+    };
 
     setRequestLocale(locale);
 
@@ -240,7 +274,7 @@ export default async function CityPage({params}: Props) {
                             <span className="text-white/80">{cityName}</span>
                         </div>
 
-                        <div className="grid items-end gap-12 lg:grid-cols-[1fr_auto] lg:gap-16">
+                        <div className="grid items-start gap-12 lg:grid-cols-[1fr_auto] lg:gap-16">
                             <div>
                                 <div
                                     className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-medium backdrop-blur-md">
@@ -284,15 +318,16 @@ export default async function CityPage({params}: Props) {
                                 </div>
                             </div>
 
-                            <div className="relative w-full lg:w-120 lg:shrink-0" id="booking">
+                            <div className="relative w-full scroll-mt-6 lg:w-120 lg:shrink-0" id={CALCULATOR_ID}>
                                 <div className="absolute -inset-10 rounded-full bg-[#b088f4]/20 blur-3xl"/>
                                 <Calculator
                                     variant="card"
-                                    initialGiveTicker="USDT"
-                                    initialGetTicker="USD"
+                                    initialGiveTicker={preset.giveTicker ?? "USDT"}
+                                    initialGetTicker={preset.getTicker ?? "USD"}
                                     initialCityName={cityName}
                                     initialCitySlug={slug}
-                                    initialAmount="5000"
+                                    initialLocationId={cityLocationId ?? preset.locationId}
+                                    initialAmount={initialAmount}
                                     sourcePage="city"
                                     calculatorConfig={calculatorConfig}
                                 />
@@ -398,10 +433,10 @@ export default async function CityPage({params}: Props) {
                             title={t("safetyTitle")}
                             light
                         />
-                        <div className="grid gap-3 md:grid-cols-3">
+                        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                             {safetyStandards.map((item) => (
                                 <article
-                                    className="relative min-h-80 overflow-hidden rounded-[1.65rem] border border-white/10 bg-white/6 p-6 backdrop-blur-md md:p-7"
+                                    className="relative min-h-50 lg:min-h-60 overflow-hidden rounded-[1.65rem] border border-white/14 bg-white/12 p-6 backdrop-blur-md md:p-7"
                                     key={item.number}
                                 >
                                     <div className="flex items-center justify-between">
@@ -431,7 +466,7 @@ export default async function CityPage({params}: Props) {
                 >
                     <div className="grid gap-6 lg:grid-cols-[1.08fr_.92fr]">
                         <div
-                            className="relative min-h-128 overflow-hidden rounded-[1.75rem] bg-[#eee7fa] p-7 md:p-10">
+                            className="relative min-h-80 overflow-hidden rounded-[1.75rem] bg-[#eee7fa] p-7 md:p-10">
                             <div
                                 className="absolute inset-0 opacity-40 bg-[linear-gradient(rgba(113,52,194,.12)_1px,transparent_1px),linear-gradient(90deg,rgba(113,52,194,.12)_1px,transparent_1px)] bg-size-[40px_40px]"/>
                             <div
@@ -476,14 +511,14 @@ export default async function CityPage({params}: Props) {
                             </div>
 
                             <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                                <div className="rounded-2xl bg-[#171717] p-5 text-white">
+                                <div className="rounded-2xl bg-[#171717] px-5 py-3 text-white">
                                     <ClockIcon className="size-6 text-[#5ff6ba]"/>
-                                    <p className="mt-4 text-xs text-white/40">{t("weekdays")}</p>
+                                    <p className="mt-1 text-xs text-white/40">{t("weekdays")}</p>
                                     <p className="mt-1 font-bold">{config.workingHours.weekdays}</p>
                                 </div>
-                                <div className="rounded-2xl bg-[#c7a7ff] p-5">
+                                <div className="rounded-2xl bg-[#c7a7ff] px-5 py-3">
                                     <ClockIcon className="size-6 text-[#3c157f]"/>
-                                    <p className="mt-4 text-xs text-black/40">{t("weekends")}</p>
+                                    <p className="mt-1 text-xs text-black/40">{t("weekends")}</p>
                                     <p className="mt-1 font-bold">{config.workingHours.weekends}</p>
                                 </div>
                             </div>
@@ -510,29 +545,30 @@ export default async function CityPage({params}: Props) {
                         />
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {config.popularPairs.map((pair) => (
-                                <a
-                                    className="group flex items-center justify-between rounded-3xl border border-black/5 bg-white p-5 transition hover:-translate-y-1 hover:shadow-xl"
-                                    href="#booking"
+                                <CityPairLink
+                                    className="group flex w-full cursor-pointer items-center justify-between rounded-3xl border border-black/5 bg-white p-5 transition hover:-translate-y-1 hover:shadow-xl"
+                                    targetId={CALCULATOR_ID}
+                                    preset={pairPreset(pair.from, pair.to)}
                                     key={`${pair.from}-${pair.to}`}
                                 >
-                  <span className="flex items-center gap-3">
-                    <span
-                        className={`grid size-11 place-items-center rounded-2xl text-xs font-black ${pair.color}`}
-                    >
-                      {pair.from.slice(0, 1)}
-                    </span>
-                    <span>
-                      <span className="font-display block text-lg font-black">
-                        {pair.from} / {pair.to}
-                      </span>
-                      <span className="mt-1 block text-xs text-black/40">
-                        {pair.label[locale] || pair.label.uk}
-                      </span>
-                    </span>
-                  </span>
+                                    <span className="flex items-center gap-3">
+                                        <span
+                                            className={`grid size-11 place-items-center rounded-2xl text-xs font-black ${pair.color}`}
+                                        >
+                                            {pair.from.slice(0, 1)}
+                                        </span>
+                                        <span>
+                                            <span className="font-display block text-lg font-black">
+                                                {pair.from} / {pair.to}
+                                            </span>
+                                            <span className="mt-1 block text-xs text-black/40">
+                                                {pair.label[locale] || pair.label.uk}
+                                            </span>
+                                        </span>
+                                    </span>
                                     <ArrowIcon
                                         className="size-5 text-black/20 transition group-hover:translate-x-1 group-hover:text-[#7134c2]"/>
-                                </a>
+                                </CityPairLink>
                             ))}
                         </div>
                     </div>

@@ -202,7 +202,7 @@ export default async function ExchangePage({params}: Props) {
                             <span className="text-white/75">{currentPairLabel}</span>
                         </div>
 
-                        <div className="grid items-end gap-12 lg:grid-cols-[1fr_auto] lg:gap-16">
+                        <div className="grid items-start gap-12 lg:grid-cols-[1fr_auto] lg:gap-16">
                             <div className="relative z-10">
                                 <div
                                     className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-medium backdrop-blur-md">
@@ -285,7 +285,7 @@ export default async function ExchangePage({params}: Props) {
                     <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
                         {config.steps.map((step, index) => (
                             <article
-                                className="group relative flex min-h-64 flex-col gap-4 rounded-[1.65rem] bg-[#f0f0f0] p-6 transition hover:-translate-y-1 hover:bg-white hover:shadow-xl"
+                                className="group relative flex min-h-40 flex-col gap-2 rounded-[1.65rem] bg-[#f0f0f0] p-6 transition hover:-translate-y-1 hover:bg-white hover:shadow-xl"
                                 key={step.number}
                             >
                                 <div className="flex items-start justify-between">
@@ -296,11 +296,11 @@ export default async function ExchangePage({params}: Props) {
                                         <ArrowIcon className="size-5 text-black/20"/>
                                     )}
                                 </div>
-                                <div className="mt-8">
+                                <div className="mt-2">
                                     <h3 className="font-display text-lg font-black uppercase">
                                         {step.title[locale] || step.title.uk}
                                     </h3>
-                                    <p className="mt-3 text-sm leading-relaxed text-black/55">
+                                    <p className="mt-1 text-sm leading-relaxed text-black/55">
                                         {step.text[locale] || step.text.uk}
                                     </p>
                                 </div>
@@ -355,17 +355,17 @@ export default async function ExchangePage({params}: Props) {
                     <div className="grid gap-4 md:grid-cols-3">
                         {config.benefits.map((benefit, index) => (
                             <article
-                                className={`relative min-h-96 overflow-hidden rounded-[1.75rem] bg-linear-to-b ${benefit.color} p-7 md:p-8`}
+                                className={`relative min-h-64 overflow-hidden rounded-[1.75rem] bg-linear-to-b ${benefit.color} p-7 md:p-8`}
                                 key={index}
                             >
-                <span
-                    className="inline-flex rounded-full bg-white/55 px-3 py-2 text-[.68rem] font-bold uppercase tracking-wider backdrop-blur">
-                  {benefit.kicker[locale] || benefit.kicker.uk}
-                </span>
+                                <span
+                                    className="inline-flex rounded-full bg-white/55 px-3 py-2 text-[.68rem] font-bold uppercase tracking-wider backdrop-blur">
+                                    {benefit.kicker[locale] || benefit.kicker.uk}
+                                </span>
                                 <span
                                     className="font-display absolute right-6 top-5 text-7xl font-black text-black/6">
-                  0{index + 1}
-                </span>
+                                    0{index + 1}
+                                </span>
                                 <div className="absolute bottom-8 left-7 right-7 md:left-8 md:right-8">
                                     <h3 className="font-display max-w-xs text-2xl font-black uppercase leading-tight">
                                         {benefit.title[locale] || benefit.title.uk}

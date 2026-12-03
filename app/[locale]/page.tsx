@@ -130,9 +130,6 @@ export default async function Main({params}: {params: Promise<{ locale: string }
                 <section>
                     <Questions />
                 </section>
-                <section id="city">
-                    <CityLocations />
-                </section>
                 <section id="exchange">
                     <ExchangeDirections />
                 </section>
@@ -147,6 +144,9 @@ export default async function Main({params}: {params: Promise<{ locale: string }
                 </section>
                 <section id="faq">
                     <FAQSection/>
+                </section>
+                <section id="city">
+                    <CityLocations />
                 </section>
             </main>
         </div>
