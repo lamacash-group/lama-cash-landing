@@ -18,6 +18,7 @@ import { getRiskThreshold, asJson } from "@/lib/requests";
 import { overrideReasonSchema, rejectionReasonSchema, requestIdSchema, requestNotesSchema } from "@/lib/validation/admin";
 import { isRedirectError } from "@/lib/auth/action-utils";
 import { calculateRequestPartnerRewardUsd } from "@/lib/referral/reward";
+import { isValidAddress } from "@/lib/requests/payout-details";
 
 function refreshRequest(id: string) {
   revalidatePath("/admin");
@@ -133,24 +134,48 @@ export async function updateRequestNotes(rawId: string, rawInput: unknown) {
     const current = await db.exchangeRequest.findUnique({ where: { id } });
     if (!current) throw new Error("Заявка не найдена.");
 
-    const amlStatus = current.amlStatus;
+    const nextWallet = input.walletAddress || null;
+    const nextAsset = input.walletAsset || null;
+    const nextNetwork = input.walletNetwork || null;
+    // AML относится к конкретному кошельку: сменили кошелёк (или сеть) — прежний результат и согласование
+    // учредителя больше не действуют, иначе «чистую» проверку можно перенести на другой адрес.
+    const walletChanged =
+      nextWallet !== current.walletAddress || nextAsset !== current.walletAsset || nextNetwork !== current.walletNetwork;
+    if (walletChanged && (current.status === "COMPLETED" || current.status === "REJECTED" || current.status === "CANCELLED")) {
+      throw new Error("Нельзя менять кошелёк у закрытой заявки.");
+    }
+    if (walletChanged && nextWallet && nextNetwork && !isValidAddress(nextNetwork, nextWallet)) {
+      throw new Error(`Адрес не похож на адрес сети ${nextNetwork}. Проверьте адрес и сеть.`);
+    }
+    const amlStatus = walletChanged ? "NOT_CHECKED" : current.amlStatus;
     const reasons = getAttentionReasons({
       phone: current.phone,
       email: current.email,
-      walletAddress: input.walletAddress,
+      walletAddress: nextWallet,
       amlStatus,
     });
 
     const updated = await db.exchangeRequest.update({
       where: { id },
       data: {
-        walletAddress: input.walletAddress || null,
-        walletAsset: input.walletAsset || null,
-        walletNetwork: input.walletNetwork || null,
+        walletAddress: nextWallet,
+        walletAsset: nextAsset,
+        walletNetwork: nextNetwork,
         comment: input.comment || null,
         managerNotes: input.managerNotes || null,
         attentionReasons: asJson(reasons),
         requiresAttention: requiresAttention(reasons),
+        ...(walletChanged
+          ? {
+              amlStatus: "NOT_CHECKED" as const,
+              amlRiskPercent: null,
+              amlProvider: null,
+              amlCheckedAt: null,
+              founderOverrideById: null,
+              founderOverrideAt: null,
+              founderOverrideReason: null,
+            }
+          : {}),
       },
     });
 
@@ -159,7 +184,15 @@ export async function updateRequestNotes(rawId: string, rawInput: unknown) {
       action: "REQUEST_NOTES_UPDATED",
       entityType: "ExchangeRequest",
       entityId: id,
-      after: { walletAddress: Boolean(updated.walletAddress), hasComment: Boolean(updated.comment) },
+      // Смена кошелька выплаты — чувствительное действие: сохраняем оба адреса
+      before: walletChanged
+        ? { walletAddress: current.walletAddress, walletAsset: current.walletAsset, walletNetwork: current.walletNetwork, amlStatus: current.amlStatus }
+        : undefined,
+      after: {
+        walletAddress: walletChanged ? updated.walletAddress : Boolean(updated.walletAddress),
+        ...(walletChanged ? { walletAsset: updated.walletAsset, walletNetwork: updated.walletNetwork, amlReset: true } : {}),
+        hasComment: Boolean(updated.comment),
+      },
     });
     refreshRequest(id);
     return { ok: true };

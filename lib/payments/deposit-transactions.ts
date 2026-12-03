@@ -64,7 +64,12 @@ export async function applyIncomingTransaction(
         }));
 
       const existing = await t.depositTransaction.findUnique({ where: { provider_externalId: { provider, externalId: tx.id } } });
-      const requestId = depositAddress?.lockedByRequestId ?? existing?.requestId ?? null;
+      // Уже записанная транзакция остаётся за своей заявкой: если адрес освободили и выдали новому клиенту,
+      // перечитывание старого платежа не должно перенести его (и его сумму) в чужую заявку.
+      // Транзакцию, увиденную до выдачи адреса текущей заявке, к ней тоже не привязываем.
+      const seenBeforeAssignment = Boolean(existing && depositAddress?.lastAssignedAt && existing.firstSeenAt < depositAddress.lastAssignedAt);
+      const lockedRequestId = seenBeforeAssignment ? null : (depositAddress?.lockedByRequestId ?? null);
+      const requestId = existing?.requestId ?? lockedRequestId;
       const request: RequestSnapshot | null = requestId
         ? ((await t.exchangeRequest.findUnique({
             where: { id: requestId },

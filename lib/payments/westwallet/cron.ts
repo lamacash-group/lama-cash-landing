@@ -20,7 +20,13 @@ export type WestWalletCronSummary = {
 export async function runWestWalletCron(): Promise<WestWalletCronSummary> {
   const started = Date.now();
   const sync = await syncRecentWestWalletTransactions();
-  const expired = await expireOverdueRequests();
+  let expired = 0;
+  try {
+    expired = await expireOverdueRequests();
+  } catch (error) {
+    // Сбой просрочки не должен мешать пополнению пула
+    console.warn("[WestWallet cron] expire failed", error instanceof Error ? error.message : error);
+  }
   let pool: TopUpResult | { error: string };
   try {
     pool = await topUpWestWalletPool();

@@ -106,6 +106,12 @@ const uiTexts = {
             belowMin: "Мінімальна сума обміну: {limit}.",
             aboveMax: "Максимальна сума обміну: {limit}.",
             unavailable: "Напрямок тимчасово недоступний: недостатньо резерву.",
+            quoteChanged: "Комісія або курс оновилися. Перевірте нову суму та надішліть заявку ще раз.",
+            ratesUnavailable: "Курс тимчасово недоступний. Спробуйте за хвилину або напишіть нам у Telegram.",
+            currencyUnavailable: "Цей напрямок обміну зараз недоступний. Оновіть сторінку та оберіть валюти заново.",
+            locationInvalid: "Оберіть місто зі списку та надішліть заявку ще раз.",
+            validation: "Перевірте заповнення форми.",
+            submitFailed: "Не вдалося надіслати заявку. Спробуйте ще раз або напишіть нам у Telegram.",
         },
         limitMin: "Мін.",
         limitMax: "Макс.",
@@ -147,6 +153,12 @@ const uiTexts = {
             belowMin: "Минимальная сумма обмена: {limit}.",
             aboveMax: "Максимальная сумма обмена: {limit}.",
             unavailable: "Направление временно недоступно: недостаточно резерва.",
+            quoteChanged: "Комиссия или курс обновились. Проверьте новую сумму и отправьте заявку ещё раз.",
+            ratesUnavailable: "Курс временно недоступен. Попробуйте через минуту или напишите нам в Telegram.",
+            currencyUnavailable: "Это направление обмена сейчас недоступно. Обновите страницу и выберите валюты заново.",
+            locationInvalid: "Выберите город из списка и отправьте заявку ещё раз.",
+            validation: "Проверьте заполнение формы.",
+            submitFailed: "Не удалось отправить заявку. Попробуйте ещё раз или напишите нам в Telegram.",
         },
         limitMin: "Мин.",
         limitMax: "Макс.",
@@ -188,6 +200,12 @@ const uiTexts = {
             belowMin: "Minimum exchange amount: {limit}.",
             aboveMax: "Maximum exchange amount: {limit}.",
             unavailable: "This direction is temporarily unavailable: insufficient reserve.",
+            quoteChanged: "The fee or rate has been updated. Please check the new amount and submit again.",
+            ratesUnavailable: "The rate is temporarily unavailable. Please try again in a minute or message us on Telegram.",
+            currencyUnavailable: "This exchange direction is currently unavailable. Please refresh the page and select the currencies again.",
+            locationInvalid: "Please select a city from the list and submit again.",
+            validation: "Please check the form fields.",
+            submitFailed: "Could not submit the request. Please try again or message us on Telegram.",
         },
         limitMin: "Min",
         limitMax: "Max",
@@ -248,7 +266,9 @@ export default function Calculator({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [createdRequestId, setCreatedRequestId] = useState<string | null>(null);
     // Шаг 2: модалка проверки. Заявка создаётся только по «Подтвердить».
-    const [review, setReview] = useState<ReviewData | null>(null);
+    // Ключ идемпотентности и котировка фиксируются при открытии проверки: повтор после сетевой ошибки
+    // не создаст вторую заявку, а сервер сверит ровно ту сумму, которую клиент видел в окне проверки.
+    const [review, setReview] = useState<(ReviewData & {idempotencyKey: string; expectedGetAmount: number; expectedFeePercent: number}) | null>(null);
     const [reviewOpen, setReviewOpen] = useState(false);
     const [reviewError, setReviewError] = useState<string | null>(null);
 
@@ -454,9 +474,30 @@ export default function Calculator({
             phone: cleanPhone,
             email: email.trim(),
             payout,
+            idempotencyKey: crypto.randomUUID(),
+            expectedGetAmount: exchangeResult.amountNum,
+            expectedFeePercent: exchangeResult.feePercent,
         });
         setReviewError(null);
         setReviewOpen(true);
+    };
+
+    /** Текст ошибки API на языке страницы: сервер отдаёт код, его message (по-русски) — только для логов и отладки. */
+    const apiErrorText = (result: {error?: {code?: string; reason?: string}; limits?: {min?: number | null; max?: number | null}} | null): string => {
+        const code = result?.error?.code;
+        if (code === "AMOUNT_OUT_OF_LIMITS") {
+            const {reason} = result?.error ?? {};
+            const min = result?.limits?.min;
+            const max = result?.limits?.max;
+            if (reason === "BELOW_MIN" && typeof min === "number") return t.errors.belowMin.replace("{limit}", `${formatLimit(min)} ${giveLabel}`);
+            if (reason === "ABOVE_MAX" && typeof max === "number") return t.errors.aboveMax.replace("{limit}", `${formatLimit(max)} ${giveLabel}`);
+            return t.errors.unavailable;
+        }
+        if (code === "RATES_UNAVAILABLE") return t.errors.ratesUnavailable;
+        if (code === "CURRENCY_UNAVAILABLE") return t.errors.currencyUnavailable;
+        if (code === "LOCATION_INVALID") return t.errors.locationInvalid;
+        if (code === "VALIDATION_ERROR") return t.errors.validation;
+        return t.errors.submitFailed;
     };
 
     const submitRequest = async () => {
@@ -487,9 +528,9 @@ export default function Calculator({
                     recipientAccount: review.payout.recipientAccount || undefined,
                     recipientName: review.payout.recipientName || undefined,
                     comment: review.payout.comment.trim() || undefined,
-                    idempotencyKey: crypto.randomUUID(),
-                    expectedGetAmount: exchangeResult.amountNum,
-                    expectedFeePercent: exchangeResult.feePercent,
+                    idempotencyKey: review.idempotencyKey,
+                    expectedGetAmount: review.expectedGetAmount,
+                    expectedFeePercent: review.expectedFeePercent,
                     amlOption,
                     termsAccepted: true,
                 }),
@@ -499,7 +540,7 @@ export default function Calculator({
                 if (response.status === 409 && result?.error?.code === "QUOTE_CHANGED") {
                     // Курс сменился: закрываем проверку, показываем новую сумму в форме, клиент проверяет заново
                     setReviewOpen(false);
-                    setWarningNotice(result.error.message || "Комиссия или курс обновились. Проверьте новую сумму и отправьте повторно.");
+                    setWarningNotice(t.errors.quoteChanged);
                     await syncFreshConfig();
                     const fresh = result.freshQuote;
                     if (fresh && Number.isFinite(fresh.actualGetAmount) && Number.isFinite(fresh.actualFeePercent)) {
@@ -524,12 +565,12 @@ export default function Calculator({
                     setPayoutErrors(result.error.payoutErrors ?? {});
                     return;
                 }
-                if (response.status === 422 && result?.error?.code === "AMOUNT_OUT_OF_LIMITS") {
-                    // Лимиты поменялись в админке, пока клиент заполнял форму: подтягиваем свежие
+                if (["AMOUNT_OUT_OF_LIMITS", "CURRENCY_UNAVAILABLE", "LOCATION_INVALID"].includes(result?.error?.code)) {
+                    // Лимиты, валюты или города поменялись в админке, пока клиент заполнял форму: подтягиваем свежие
                     await syncFreshConfig();
                 }
                 setServerQuote(null);
-                setReviewError(result?.error?.message ?? "Не вдалося надіслати заявку. Спробуйте ще раз.");
+                setReviewError(apiErrorText(result));
                 return;
             }
             setServerQuote(null);

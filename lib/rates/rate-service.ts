@@ -219,6 +219,14 @@ export function calculateExchange(
   return { ...result, giveRateInUsd, getRateInUsd };
 }
 
+/** Валюты нет в справочнике, она выключена в CRM или «отдаю» и «получаю» совпадают: заявку не принимаем. */
+export class CurrencyUnavailableError extends Error {
+  constructor(public readonly tickers: string[]) {
+    super(`Currency unavailable: ${tickers.join(", ")}`);
+    this.name = "CurrencyUnavailableError";
+  }
+}
+
 export class AmountOutOfLimitsError extends Error {
   constructor(
     public readonly violation: AmountLimitViolation,
@@ -251,13 +259,17 @@ export async function getRateSnapshot(
         minAmount: true,
         maxAmount: true,
         reserve: true,
+        isActive: true,
       },
-    }).catch(() => []),
+    }),
     getCalculatorBaseCategories(),
   ]);
 
   const giveRec = currencyRecords.find((currency) => currency.ticker === giveCurrency);
   const getRec = currencyRecords.find((currency) => currency.ticker === getCurrency);
+  // Курс по умолчанию (1 USD) для неизвестного тикера или выключенная валюта не должны превращаться в заявку
+  const unavailable = [giveRec, getRec].map((rec, i) => (rec?.isActive ? null : i === 0 ? giveCurrency : getCurrency)).filter((t): t is string => t !== null);
+  if (unavailable.length || giveCurrency === getCurrency) throw new CurrencyUnavailableError(unavailable.length ? unavailable : [giveCurrency]);
   const giveRateKey = giveRec ? rateKeyOf(giveRec) : giveCurrency;
   const getRateKey = getRec ? rateKeyOf(getRec) : getCurrency;
 
