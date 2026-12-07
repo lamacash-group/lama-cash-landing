@@ -11,6 +11,8 @@ import ReviewsSection from "@/components/Reviews/ReviewsSection";
 import ManagerCheckBanner from "@/components/ManagerCheckBanner";
 import {CityLocations} from "@/components/City";
 import {ExchangeDirections} from "@/components/Exchange";
+import {HomeSeoText} from "@/components/HomeSeoText";
+import {getHomeSeo} from "@/content/seo";
 
 const ScrollStack = dynamic(() => import("@/components/StackingCards").then(mod => ({ default: mod.ScrollStack })));
 const MoreServices = dynamic(() => import("@/components/MoreServices"));
@@ -42,8 +44,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         en: 'Fast crypto exchange: USDT withdrawal, BTC/ETH purchase, card top-ups, PayPal/Wise risk-free.'
     };
 
-    const title = titles[locale] || titles['uk'];
-    const description = descriptions[locale] || descriptions['uk'];
+    // Мета-теги из SEO-текста (content/seo/pages/home.ts); словари выше — запасной вариант.
+    const seo = getHomeSeo(locale);
+    const title = seo?.metaTitle ?? (titles[locale] || titles['uk']);
+    const description = seo?.metaDescription ?? (descriptions[locale] || descriptions['uk']);
     const canonical = locale === 'uk' ? 'https://lama-cash.com' : `https://lama-cash.com/${locale}`;
 
     return {
@@ -89,17 +93,22 @@ export default async function Main({params}: {params: Promise<{ locale: string }
     const {locale} = await params;
     setRequestLocale(locale);
     const tFaq = await getTranslations("FaqSection");
+    const seo = getHomeSeo(locale);
 
-    const faqItems = ["item1", "item2", "item3", "item4", "item5", "item6", "item7", "item8"];
+    // FAQ берётся из SEO-текста; без него — старые 8 вопросов из messages (FaqSection.items).
+    const faqItems = seo?.faqs ?? ["item1", "item2", "item3", "item4", "item5", "item6", "item7", "item8"].map((item) => ({
+        question: tFaq(`items.${item}.question`),
+        answer: tFaq(`items.${item}.answer`),
+    }));
     const faqSchema = {
         "@context": "https://schema.org",
         "@type": "FAQPage",
         "mainEntity": faqItems.map((item) => ({
             "@type": "Question",
-            "name": tFaq(`items.${item}.question`),
+            "name": item.question,
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": tFaq(`items.${item}.answer`),
+                "text": item.answer,
             },
         })),
     };
@@ -115,7 +124,7 @@ export default async function Main({params}: {params: Promise<{ locale: string }
                     <Header/>
                     <BinanceLine/>
                 </div>
-                <Home/>
+                <Home title={seo?.h1}/>
             </div>
             <main className="w-full h-full">
                 <section id="manager_verification">
@@ -142,8 +151,13 @@ export default async function Main({params}: {params: Promise<{ locale: string }
                 <section id="blog">
                     <Blog />
                 </section>
+                {seo && (
+                    <section id="about-exchange">
+                        <HomeSeoText html={seo.html}/>
+                    </section>
+                )}
                 <section id="faq">
-                    <FAQSection/>
+                    <FAQSection items={faqItems}/>
                 </section>
                 <section id="city">
                     <CityLocations />

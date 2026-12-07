@@ -186,6 +186,10 @@
       }
     }
   },
+  "SeoText": {
+    "expand": "Читати повністю",
+    "collapse": "Згорнути"
+  },
   "ManagerCheckBanner": {
     "title": "ПИШЕТЕ МЕНЕДЖЕРУ\nLAMA CASH?",
     "subtitle": "перевірте, що він справжній",

@@ -6,14 +6,19 @@ import Image from "next/image";
 import Calculator from "@/components/Rates/Calculator";
 import {TrackedLink} from "@/components/TrackedLink";
 
-export const Home = () => {
+type Props = {
+    /** H1 из SEO-текста главной; без него — Header.title из messages. */
+    title?: string;
+};
+
+export const Home = ({title}: Props) => {
 
     const t = useTranslations('Header');
 
     return (
         <div className="w-full flex flex-col gap-8 max-sm:gap-10 justify-center items-center min-h-200 h-full overflow-hidden relative" id="main">
             <h1 className="text-4xl max-sm:text-[26px] leading-tight text-white font-getvoip max-[500px]:max-w-87.5 font-bold uppercase pt-10 max-sm:pt-9 text-center px-4">
-                {t('title')}
+                {title ?? t('title')}
             </h1>
 
             <div className="w-full h-full flex justify-center relative">

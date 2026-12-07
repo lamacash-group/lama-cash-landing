@@ -186,6 +186,10 @@
       }
     }
   },
+  "SeoText": {
+    "expand": "Read more",
+    "collapse": "Show less"
+  },
   "ManagerCheckBanner": {
     "title": "WRITING TO A\nLAMA CASH MANAGER?",
     "subtitle": "make sure they are real",
