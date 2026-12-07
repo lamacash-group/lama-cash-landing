@@ -6,6 +6,8 @@ import { LocationSelector } from "@/components/Rates/LocationSelector";
 import Image from "next/image";
 import { ChevronDown } from "lucide-react";
 import { getExchangeRates } from "@/action/getRates";
+import { CALCULATOR_ENABLED } from "@/lib/features";
+import CalculatorStub from "@/components/Rates/CalculatorStub";
 
 const EXCHANGE_FEES: Record<string, number> = {
     "PAYPAL-USDT": 0,
@@ -56,7 +58,14 @@ function findLocation(cityName?: string): Location | undefined {
     });
 }
 
-export default function Calculator({
+export default function Calculator(props: CalculatorProps = {}) {
+    if (!CALCULATOR_ENABLED) {
+        return <CalculatorStub className={props.className} giveTicker={props.initialGiveTicker} getTicker={props.initialGetTicker} />;
+    }
+    return <CalculatorWidget {...props} />;
+}
+
+function CalculatorWidget({
     initialGiveTicker,
     initialGetTicker,
     initialCityName,
