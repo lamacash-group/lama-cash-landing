@@ -1,5 +1,5 @@
 // SEO-текст: PayPal to USDT (/exchange/paypal-to-usdt).
-// Тексты UA/RU из ТЗ сеошника вставлены без правок.
+// Тексты UA/RU из ТЗ сеошника вставлены без правок; EN переведён с RU.
 import type {SeoPage} from "../types";
 
 const page: SeoPage = {
@@ -310,6 +310,161 @@ const page: SeoPage = {
             {
                 question: "Что делать, если я указал неверную сеть или адрес?",
                 answer: "Сразу напишите менеджеру, пока USDT не отправлены: до отправки данные можно исправить. После подтверждения транзакции в блокчейне отмена обычно невозможна; возможность восстановления зависит от адреса и сети.",
+            },
+        ],
+    },
+    en: {
+        metaTitle: "PayPal to USDT: Exchange PayPal for USDT | LAMA CASH",
+        metaDescription: "Exchange PayPal for USDT with LAMA CASH: from 1000 USD, payment from your own account, USDT to your wallet. Agree on the rate, network and steps before paying.",
+        h1: "Exchange PayPal to USDT",
+        html: `
+<section>
+<p>Exchanging PayPal for USDT at LAMA CASH works like this: you send funds from your PayPal account to the details issued by the manager and receive USDT (Tether) in your crypto wallet. The manager confirms the rate, the amount you will receive, the network and the payment procedure before you transfer any money. The minimum exchange amount is 1000 USD.</p>
+<p>An exchange through LAMA CASH is placed as a separate request. It is not a token purchase inside the PayPal app: the service arranges the payment and sends USDT to the address you provide. Whether a transfer is possible depends on the account's country and the operations available in it.</p>
+<p>LAMA CASH accepts PayPal transfers in US dollars. If your balance is in another currency, a conversion may be required. Check its rate and costs on the payment confirmation screen. If you need cash instead of USDT, PayPal funds can also be withdrawn in cash: the manager will name the terms in the quote.</p>
+<p>LAMA CASH is not a representative of PayPal or Tether. The exchange takes place between you and the service, while PayPal's own rules, including limits, fees and payment checks, are set by the payment system.</p>
+</section>
+
+<section>
+<h2>How to exchange PayPal for USDT with LAMA CASH</h2>
+<p>To exchange PayPal for USDT, agree on the amount and network with the manager, get a quote, send a PayPal payment to the details provided and wait for USDT to arrive at your address. Money is sent only after you have seen the final amount you will receive.</p>
+<ol>
+<li><strong>Message the manager.</strong> Specify the amount, the currency of your PayPal balance and the network in which you want to receive USDT.</li>
+<li><strong>Get a quote.</strong> The manager tells you the rate and the amount of USDT you will receive. The rate is locked when the request is placed and is valid for 2 hours.</li>
+<li><strong>Provide your wallet address.</strong> Copy the address from your wallet or exchange, check it in full and specify the receiving network.</li>
+<li><strong>Send the PayPal payment.</strong> Pay only from your own PayPal account and use the agreed details. The payment type must match the purpose of the operation and PayPal's rules for your country.</li>
+<li><strong>Receive USDT.</strong> After the payment is confirmed, USDT is sent to your address. The manager sends a screenshot of the transaction and provides the hash (TXID) on request: you can use it to check the transfer in a blockchain explorer.</li>
+</ol>
+</section>
+
+<section>
+<h2>What to prepare before placing a request</h2>
+<table>
+<thead>
+<tr><th>Data</th><th>Why it is needed</th></tr>
+</thead>
+<tbody>
+<tr><td>Amount and currency of your PayPal balance</td><td>The transfer is accepted in USD. If your balance is in another currency, check the conversion rate and costs in advance</td></tr>
+<tr><td>USDT network</td><td>Determines the network fee, the address format and compatibility with your wallet</td></tr>
+<tr><td>Wallet address on the selected network</td><td>USDT will be sent to this address. A blockchain transfer cannot be reversed</td></tr>
+<tr><td>The PayPal account the payment will come from</td><td>Payments are accepted only from the account owner</td></tr>
+<tr><td>Age of the PayPal account</td><td>A new account or an unusual operation may require an additional check</td></tr>
+</tbody>
+</table>
+<p>Do not send the manager your PayPal password, confirmation codes from SMS or the app, your seed phrase or your wallet's private keys. If the person you are chatting with asks for them, stop the conversation and check the manager on the <a href="https://lama-cash.com/en/verify-manager">manager verification page</a>.</p>
+</section>
+
+<section>
+<h2>PayPal to USDT exchange rate</h2>
+<p>The manager names the PayPal to USDT rate for each request, and it may differ from the 1 USDT = 1 USD ratio and from the rate on crypto exchanges. The final amount is affected by PayPal costs and the selected network. The manager names the exact quote before the transfer, and LAMA CASH publishes a reference rate daily in its <a href="https://t.me/lama_cash">Telegram channel</a>.</p>
+<p>What affects the amount you receive:</p>
+<ul>
+<li><strong>PayPal balance currency.</strong> When transferring in USD, check whether a conversion is required and which rate PayPal shows before you confirm the payment.</li>
+<li><strong>PayPal fees.</strong> Their size depends on the account's country, the payment type and the source of funds: balance, bank card or bank account.</li>
+<li><strong>Network fee.</strong> When USDT is sent on TRC20, it is not deducted from your amount; on other networks it is deducted from the amount sent.</li>
+<li><strong>Exchange amount.</strong> The USDT tariff for this direction does not depend on the amount.</li>
+</ul>
+<p>The rate is locked when the request is placed and is valid for 2 hours. If the payment arrives later, the manager may recalculate the amount at the current rate. If an amount different from the one in the request arrives, a recalculation is possible.</p>
+</section>
+
+<section>
+<h2>Fees and limits</h2>
+<p>When exchanging PayPal for USDT, costs consist of several parts set by different parties. Before paying, ask the manager to name the final amount of USDT that will arrive at your address after all deductions.</p>
+<table>
+<thead>
+<tr><th>Cost</th><th>Who sets it</th><th>Where to check</th></tr>
+</thead>
+<tbody>
+<tr><td>Payment and currency conversion fee</td><td>PayPal</td><td>PayPal fees for your account's country</td></tr>
+<tr><td>Bank fee, if the PayPal payment is funded by a card</td><td>The bank that issued the card</td><td>Your bank's terms</td></tr>
+<tr><td>Network fee for sending USDT</td><td>Blockchain</td><td>On TRC20 it is not deducted from your amount; on other networks it is deducted from the amount sent</td></tr>
+</tbody>
+</table>
+<p>The minimum amount for exchanging PayPal for USDT is 1000 USD. Agree on requests from 200 000 USD with the manager in advance. PayPal's own sending limits apply separately: the payment system may set them at its own discretion. If the amount is large, make sure in advance that your PayPal account allows you to send it.</p>
+</section>
+
+<section>
+<h2>How to receive USDT after a PayPal transfer</h2>
+<p>USDT arrives at the address you specified in the request, on the network agreed with the manager. You can receive it in your own crypto wallet or at an exchange deposit address, as long as the wallet or exchange accepts USDT on that network.</p>
+<p>By default, LAMA CASH sends USDT on the TRC20 (Tron) network. Other networks, such as ERC20 (Ethereum), BEP20, Solana or Polygon, are available on request. These are different blockchains with different address formats and different fees.</p>
+<p>Before providing the address, check that:</p>
+<ul>
+<li>the address was copied from your wallet or exchange specifically for USDT on the selected network;</li>
+<li>the address format matches the network: Tron addresses start with T, Ethereum, BEP20 and Polygon addresses start with 0x;</li>
+<li>the exchange you are withdrawing to accepts USDT deposits on that network.</li>
+</ul>
+<p>If the network and the address do not match, the funds may be lost with no possibility of return. Check the address and network before confirming the request.</p>
+</section>
+
+<section>
+<h2>How long the exchange takes</h2>
+<p>Exchanging PayPal for USDT usually takes 15-30 minutes; a payment check may extend this. The time consists of the PayPal payment being credited, the request being checked and USDT being sent on the blockchain.</p>
+<p>A new account or an individual payment may require an additional check. PayPal and the exchange service process their stages separately, so the exact completion time depends on when the funds arrive. After USDT is sent, you can check the status by the transaction hash; crediting to an exchange also depends on its confirmation requirements.</p>
+</section>
+
+<section>
+<h2>Security of the transfer and receiving USDT</h2>
+<p>The risks of exchanging PayPal for USDT relate to three stages: the PayPal payment, the chat with the manager and sending cryptocurrency. Each has simple verification rules.</p>
+<h3>PayPal payment</h3>
+<ul>
+<li>Send the payment only from your own PayPal account: payments from third parties are not accepted.</li>
+<li>Agree on the details in the request, and choose the payment type according to the purpose of the operation and <a href="https://www.paypal.com/us/cshelp/article/whats-the-difference-between-friends-and-family-or-goods-and-services-payments-help277">PayPal's rules</a> for the account's country.</li>
+<li>PayPal payments may undergo an additional check, be held or be disputed under the payment system's rules. This does not depend on the exchange service.</li>
+<li>PayPal buyer protection programs do not cover all payment types. See the terms in the PayPal user agreement for your country.</li>
+</ul>
+<h3>Contact with the manager</h3>
+<ul>
+<li>Write only through the official contact listed on lama-cash.com and check the username of the person you are chatting with on the manager verification page.</li>
+<li>If the payment details came from a different account or changed without explanation, stop the payment and double-check them through the official contact.</li>
+</ul>
+<h3>Sending USDT</h3>
+<ul>
+<li>Check the network and address before confirming the request.</li>
+<li>Keep a screenshot of the transaction and the request chat until you receive the funds.</li>
+</ul>
+<p>Some operations may require a check of your data or the source of funds. The manager will clarify the required information and the verification procedure for your request.</p>
+</section>
+
+<section>
+<h2>Why clients choose LAMA CASH</h2>
+<p>Before you pay, the manager agrees on the transfer procedure and the amount of USDT you will receive.</p>
+<ul>
+<li><strong>Terms before the transfer.</strong> The manager confirms the rate and the amount you will receive before you send the payment.</li>
+<li><strong>The tariff does not depend on the amount.</strong> The USDT tariff is the same for 1000 USD and for a large amount.</li>
+<li><strong>Contact in Telegram.</strong> You can send a request at any time, but at night a reply may take longer.</li>
+<li><strong>Several directions in one service.</strong> Besides exchanging PayPal for USDT, LAMA CASH withdraws PayPal to cash, tops up PayPal and works with Payoneer, Wise, Revolut and USDT to fiat exchange.</li>
+</ul>
+</section>
+
+<section>
+<h2>Place a PayPal to USDT exchange</h2>
+<p>Write to the <a href="https://t.me/lama_cash_manager">LAMA CASH manager in Telegram</a>: specify the amount and currency of your PayPal balance and the network in which you want to receive USDT. The manager will send a quote before you send the payment.</p>
+</section>
+`,
+        faqs: [
+            {
+                question: "Can I exchange PayPal for USDT?",
+                answer: "Yes, through an exchange service. At LAMA CASH you send a PayPal payment from your own account to the manager's details and receive USDT at your address on the agreed network. The minimum amount is 1000 USD.",
+            },
+            {
+                question: "Which wallet can I receive USDT in?",
+                answer: "Any wallet or exchange deposit address that accepts USDT on the selected network. By default, USDT is sent on the TRC20 network; other networks are available on request.",
+            },
+            {
+                question: "What is the fee for exchanging PayPal for USDT?",
+                answer: "Costs include the PayPal fee and a possible currency conversion, plus a network fee when USDT is sent on a network other than TRC20. The manager names the amount of USDT you will receive after all deductions before you pay.",
+            },
+            {
+                question: "What is the PayPal to USDT rate?",
+                answer: "The rate is calculated for a specific request and locked for 2 hours; the USDT tariff does not depend on the amount. The 1 USDT = 1 USD reference does not apply directly to this direction: the final amount is also affected by PayPal's payment and conversion costs.",
+            },
+            {
+                question: "Can I buy USDT directly in PayPal?",
+                answer: "The availability of crypto operations and the list of assets depend on the country of your PayPal account. Check them in your app and the platform's help center. An exchange through LAMA CASH is arranged separately from PayPal's features.",
+            },
+            {
+                question: "What should I do if I specified the wrong network or address?",
+                answer: "Write to the manager immediately, before the USDT is sent: until then the data can be corrected. After the transaction is confirmed on the blockchain, cancellation is usually impossible; whether recovery is possible depends on the address and network.",
             },
         ],
     },

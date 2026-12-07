@@ -1,5 +1,5 @@
 // SEO-текст: Payoneer to USDT (/exchange/payoneer-to-usdt).
-// Тексты UA/RU из ТЗ сеошника вставлены без правок.
+// Тексты UA/RU из ТЗ сеошника вставлены без правок; EN переведён с RU.
 import type {SeoPage} from "../types";
 
 const page: SeoPage = {
@@ -282,6 +282,147 @@ const page: SeoPage = {
             {
                 question: "Что делать, если я указал неверный адрес или сеть?",
                 answer: "Сразу напишите менеджеру, пока USDT не отправлены: до отправки данные можно исправить. После подтверждения транзакции в блокчейне восстановить средства с чужого или несовместимого адреса удается не всегда.",
+            },
+        ],
+    },
+    en: {
+        metaTitle: "Payoneer to USDT: Exchange Payoneer USD | LAMA CASH",
+        metaDescription: "Exchange Payoneer USD for USDT with LAMA CASH: from 1000 USD, received in your wallet on the agreed network. Confirm the rate and transfer steps before paying.",
+        h1: "Exchange Payoneer to USDT",
+        html: `
+<section>
+<p>Exchanging Payoneer for USDT through LAMA CASH suits those who receive dollars to a Payoneer balance and want to convert them into the Tether stablecoin in their own crypto wallet. You tell the manager the amount, the receiving network and the wallet address, and the manager confirms the quote and payment details before you transfer the funds. The minimum exchange amount is 1000 USD.</p>
+<p>Before paying, check which transfers are available to your Payoneer account. The platform's terms apply separately from LAMA CASH terms, and the possibility of a specific operation must be agreed before sending funds.</p>
+</section>
+
+<section>
+<h2>How a Payoneer USD to USDT exchange works</h2>
+<p>Two different assets are involved in this direction. Payoneer USD is fiat dollars on an account balance in the Payoneer payment system. USDT (Tether) is a digital asset issued on several blockchain networks and stored in a crypto wallet. Available Payoneer features depend on the country and the account; an operation through LAMA CASH is arranged separately from the platform's built-in features.</p>
+<p>At LAMA CASH, the operation goes through a request with a manager. You receive a quote and payment details, send the dollars from your Payoneer balance first, and after the receipt is confirmed, the service sends USDT to the address you provided.</p>
+<p>LAMA CASH arranges the exchange independently and does not represent Payoneer. You can check the rules and restrictions for payments in the <a href="https://www.payoneer.com/legal/">Payoneer legal section</a>. Send funds only by a method that is available to your account and matches the purpose of the operation.</p>
+</section>
+
+<section>
+<h2>How to exchange Payoneer for USDT: step-by-step instructions</h2>
+<p>To exchange Payoneer for USDT, send the LAMA CASH manager the amount in USD, the required network and your wallet address, wait for a confirmed quote and transfer funds only to the details received from the official contact.</p>
+<ol>
+<li><strong>Check your Payoneer account.</strong> Make sure the balance has enough USD to cover the platform fee.</li>
+<li><strong>Message the manager.</strong> Specify the amount, the balance currency and the network in which you want to receive USDT.</li>
+<li><strong>Get a quote.</strong> The manager tells you the rate and the amount you will receive in USDT. The rate is locked when the request is placed and is valid for 2 hours.</li>
+<li><strong>Provide your wallet address.</strong> Copy the address from your wallet app or from the deposit section of an exchange and check the address in full.</li>
+<li><strong>Transfer the USD.</strong> On the Payoneer confirmation screen, check the recipient, the amount and the platform fee.</li>
+<li><strong>Receive USDT.</strong> After the receipt is confirmed, the service sends USDT and the manager sends a screenshot of the transaction. The transaction hash is provided on request.</li>
+</ol>
+<p>Never share your Payoneer password, confirmation codes from SMS and apps, your card's CVV code, seed phrase or private keys with anyone. If the person you are chatting with asks for them, stop the conversation and check the manager on the <a href="https://lama-cash.com/en/verify-manager">manager verification page</a>.</p>
+</section>
+
+<section>
+<h2>Payoneer to USDT rate and fees</h2>
+<p>The Payoneer to USDT rate is not published as a fixed value: the manager names it for a specific request, taking the network into account. LAMA CASH publishes a reference rate daily in its <a href="https://t.me/lama_cash">Telegram channel</a>. The final amount in USDT is affected by several components, and you should see each of them before the transfer.</p>
+<table>
+<thead>
+<tr><th>Component</th><th>Who sets it</th><th>Where to check</th></tr>
+</thead>
+<tbody>
+<tr><td>USD to USDT exchange rate</td><td>LAMA CASH</td><td>In the manager's quote; the rate is locked for 2 hours</td></tr>
+<tr><td>Fee for a transfer from the balance</td><td>Payoneer</td><td>On the payment confirmation screen and in the Fees section of your account</td></tr>
+<tr><td>Network fee for sending USDT</td><td>Blockchain network</td><td>On TRC20 it is not deducted from your amount; on other networks it is deducted from the amount sent</td></tr>
+<tr><td>Exchange limits</td><td>LAMA CASH</td><td>From 1000 USD; amounts from 200 000 USD are agreed in advance</td></tr>
+</tbody>
+</table>
+<p>Ask the manager to state the total in USDT after all fees. The quote is valid for 2 hours: if the transfer arrives later, the manager may recalculate the amount at the current rate, and if an amount different from the one in the request arrives, a recalculation is possible.</p>
+</section>
+
+<section>
+<h2>Which networks you can receive USDT on</h2>
+<p>The receiving network is chosen before the transfer: it determines the address format, the network fee and compatibility with your wallet. By default, LAMA CASH sends USDT on the TRC20 network; other networks are available on request.</p>
+<h3>USDT TRC20 (Tron)</h3>
+<p>USDT in the TRC20 standard runs on the Tron network. Tron addresses start with the Latin letter T. This network is used by default, and when sending on it the network fee is not deducted from your amount. Many crypto exchanges and wallets accept TRC20, but before providing the address, check that the deposit is open specifically on the Tron network.</p>
+<h3>USDT ERC20 (Ethereum)</h3>
+<p>USDT in the ERC20 standard runs on the Ethereum network. Addresses start with the characters 0x. This network is available on request, and the network fee is deducted from the amount sent. The fee is paid in ETH and changes with Ethereum network load, so on small amounts it can noticeably affect the total.</p>
+<p>The BEP20, Solana and Polygon networks are also available on request. <strong>A matching address format does not confirm network compatibility.</strong> If you provide an address from a different network or choose a network that the recipient's wallet does not support, it may be impossible to return the USDT. In your wallet or on the exchange, check which network is selected for the deposit and specify the same one in the request.</p>
+</section>
+
+<section>
+<h2>How to withdraw money from Payoneer in Ukraine: comparing options</h2>
+<p>Exchanging for USDT is not the only way to use the dollars on a Payoneer balance. The choice depends on the form in which you need the money: in a bank account, on a card or as a stablecoin in a wallet.</p>
+<table>
+<thead>
+<tr><th>Method</th><th>What you receive</th><th>What to pay attention to</th></tr>
+</thead>
+<tbody>
+<tr><td>Withdrawal to a bank account</td><td>USD or hryvnias in a bank account</td><td>The Payoneer fee depends on the withdrawal currency, and the recipient bank may charge its own fee</td></tr>
+<tr><td>Payoneer card</td><td>Paying for purchases and withdrawing cash</td><td>Card availability, the annual fee and charges depend on the country and account type</td></tr>
+<tr><td>Exchange for USDT through LAMA CASH</td><td>USDT in your crypto wallet</td><td>You need a wallet and the correct network, the minimum amount is 1000 USD, and the manager confirms the terms</td></tr>
+</tbody>
+</table>
+<p>Choose the withdrawal method based on the form in which you need the funds. For hryvnias in an account, compare the terms of a bank withdrawal; to receive USDT, check your wallet, the network and the availability of the chosen transfer method in advance.</p>
+</section>
+
+<section>
+<h2>How long the exchange takes</h2>
+<p>Exchanging Payoneer for USDT usually takes 20-40 minutes; a payment check or network delays may extend this. The time consists of three stages: processing the payment in Payoneer, checking the receipt on the LAMA CASH side and confirming the transaction on the selected network.</p>
+<p>The operation may take longer if the payment undergoes an additional check in Payoneer, the network is congested or the request details need clarification.</p>
+</section>
+
+<section>
+<h2>Exchange security and checking payment details</h2>
+<p>Besides the rate, the result of the exchange depends on the accuracy of the payment details and the reliability of the communication channel. A few rules reduce the risk of mistakes.</p>
+<ul>
+<li>Write only to the official LAMA CASH contact listed on the website and check the username of the person you are chatting with on the manager verification page.</li>
+<li>Do not send funds to details that came from third parties or from another chat.</li>
+<li>Copy the wallet address from the app instead of typing it manually.</li>
+<li>For a large amount, agree on the transfer procedure with the manager in advance.</li>
+<li>Keep the chat, the quote and the Payoneer payment confirmation until the USDT is credited.</li>
+</ul>
+<p>Some operations may require a check of your data or the source of funds. The manager will clarify the required information and the verification procedure for your request.</p>
+</section>
+
+<section>
+<h2>What to check before placing a request</h2>
+<ul>
+<li>The amount is at least 1000 USD, and if it is 200 000 USD or more, you have agreed on it with the manager in advance.</li>
+<li>You know the total in USDT after all fees and remember that the quote is valid for 2 hours.</li>
+<li>The network in the request matches the deposit network in your wallet.</li>
+<li>You have checked the Payoneer fee on the confirmation screen.</li>
+</ul>
+</section>
+
+<section>
+<h2>How LAMA CASH handles the exchange</h2>
+<ul>
+<li><strong>Quote before the transfer.</strong> The manager confirms the rate and the amount you will receive before you send the dollars.</li>
+<li><strong>Communication with a manager.</strong> You can clarify details if the amount is non-standard or you need a specific network.</li>
+<li><strong>Contact in Telegram.</strong> You can send a request at any time, but at night a reply may take longer.</li>
+<li><strong>Other directions.</strong> Besides Payoneer, the service works with USDT, PayPal, Wise, Revolut and cash exchange.</li>
+</ul>
+</section>
+
+<section>
+<h2>Place a Payoneer to USDT exchange request</h2>
+<p>Write to the <a href="https://t.me/lama_cash_manager">LAMA CASH manager in Telegram</a>. Specify the amount in USD and the USDT receiving network. The manager will confirm the quote and payment details before you send the funds.</p>
+</section>
+`,
+        faqs: [
+            {
+                question: "Can I exchange Payoneer USD for USDT?",
+                answer: "Yes. You send dollars from your Payoneer balance to the manager's details, and after the receipt is confirmed you receive USDT at your address. The minimum amount is 1000 USD.",
+            },
+            {
+                question: "What is the Payoneer to USDT rate?",
+                answer: "The rate is calculated for a specific request and locked for 2 hours. Focus on the total in USDT after all fees, not on the rate without costs.",
+            },
+            {
+                question: "What fees apply to the exchange?",
+                answer: "The total may include the Payoneer transfer fee and, if USDT is sent on a network other than TRC20, the network fee. You see the Payoneer fee when confirming the payment, and the manager names the total in USDT in the quote.",
+            },
+            {
+                question: "How long does the transfer take?",
+                answer: "Usually 20-40 minutes; a payment check or network delays may extend this. It takes longer if Payoneer checks the payment additionally or the network is congested.",
+            },
+            {
+                question: "What should I do if I specified the wrong address or network?",
+                answer: "Write to the manager immediately, before the USDT is sent: until then the data can be corrected. After the transaction is confirmed on the blockchain, funds sent to someone else's or an incompatible address cannot always be recovered.",
             },
         ],
     },

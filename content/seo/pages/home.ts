@@ -1,5 +1,5 @@
 // SEO-текст: Главная (/).
-// Тексты UA/RU из ТЗ сеошника вставлены без правок.
+// Тексты UA/RU из ТЗ сеошника вставлены без правок; EN переведён с RU.
 import type {SeoPage} from "../types";
 
 const page: SeoPage = {
@@ -419,6 +419,211 @@ const page: SeoPage = {
             {
                 question: "Как убедиться, что я пишу настоящему менеджеру LAMA CASH?",
                 answer: "Вставьте ник собеседника в форму на странице проверки менеджера. Если аккаунт не подтвержден, не отправляйте средства и не передавайте личные данные.",
+            },
+        ],
+    },
+    en: {
+        metaTitle: "LAMA CASH: Crypto Exchange Service in Ukraine",
+        metaDescription: "Exchange USDT, USDC, BTC and ETH for cash in Ukraine and abroad, withdraw to a bank card or buy crypto. Confirm the rate and amount with a manager first.",
+        h1: "LAMA CASH Crypto Exchange: USDT, USDC, BTC and ETH",
+        html: `
+<section>
+<p>LAMA CASH is a crypto exchange for people who need to sell cryptocurrency for cash, withdraw funds to a bank card, or buy USDT, USDC, BTC and ETH. You place the request online through a manager in Telegram, and you learn the rate, the final amount and the procedure before you send any funds.</p>
+<p>Besides crypto exchange, the service helps with transfers within Ukraine and abroad, SWIFT and SEPA transfers, moving cash between cities and countries, operations via PayPal, Payoneer, Wise and Revolut, and paying salaries in cryptocurrency. To get a quote, send the manager the amount, the exchange direction and the city where you want to receive the funds.</p>
+</section>
+
+<section>
+<h2>Ways to exchange cryptocurrency at LAMA CASH</h2>
+<p>Choose the form in which you want to receive the funds. For a quote you will need the amount, the currency and the payout method.</p>
+<table>
+<thead>
+<tr><th>Task</th><th>What you send</th><th>What you receive</th><th>What to tell the manager</th></tr>
+</thead>
+<tbody>
+<tr><td>Cash out crypto</td><td>USDT, USDC, BTC or ETH</td><td>Cash dollars, euros or hryvnias in Ukraine, dollars or euros abroad</td><td>Amount, currency, city, preferred time</td></tr>
+<tr><td>Withdraw crypto to a card or account</td><td>Cryptocurrency</td><td>Hryvnias to a Ukrainian bank card, dollars or euros to an account in a European bank</td><td>Amount and recipient bank</td></tr>
+<tr><td>Buy cryptocurrency</td><td>Cash or hryvnias by card transfer</td><td>USDT, USDC, BTC or ETH to your wallet</td><td>Amount, asset, network and wallet address</td></tr>
+<tr><td>Payment system operation</td><td>PayPal or Payoneer funds; USDT, hryvnias or cash to top up Wise and Revolut</td><td>USDT, cash for selected directions, or a deposit to an existing account</td><td>Payment system, amount, country</td></tr>
+</tbody>
+</table>
+
+<h3>Exchanging cryptocurrency for cash</h3>
+<p>You send cryptocurrency and receive cash in the agreed city. In Ukraine, payouts take place at currency exchange offices in 21 cities; abroad, cash is delivered by a courier in the agreed city. In Ukraine you can receive dollars, euros or hryvnias; abroad, dollars or euros. Dollars are paid out in new-series banknotes.</p>
+<p>You agree on the amount, currency, place and time with the manager in advance. In Ukraine, cashing out USDT into dollars is available from 100 USD and usually takes 10-15 minutes; for courier payouts abroad the manager names the minimum amount and timing in the quote. If your plans change, let the manager know: in Ukraine preferably about an hour in advance, while in Europe a penalty may apply for cancelling a courier meeting.</p>
+
+<h3>Withdrawing cryptocurrency to a bank card</h3>
+<p>If you do not need cash, you can exchange cryptocurrency with a deposit to a card or account. Cards of monobank, PrivatBank and other Ukrainian banks receive hryvnias, while accounts in European banks receive dollars or euros. The minimum amount is 100 USD. Hryvnias usually reach the card in 15-30 minutes, and a transfer to a European bank account takes 2-4 hours.</p>
+<p>Keep in mind that the recipient's bank may ask you to explain the origin of the incoming funds. Keep your chat history and the transaction details so you can confirm the operation if needed.</p>
+
+<h3>Buying cryptocurrency with fiat</h3>
+<p>Through LAMA CASH you can buy USDT, USDC, BTC and ETH. You can pay in cash or by transferring hryvnias from a card. You tell the manager the amount and payment method, the manager sends a quote and instructions, and the cryptocurrency arrives at your wallet at the address you provided. Buying USDT for cash dollars is available from 1000 USD; for other payment methods the manager names the minimum amount in the quote.</p>
+<p>To receive cryptocurrency, copy the address from your wallet and make sure it supports the selected network.</p>
+
+<h3>Exchange via PayPal, Payoneer, Wise and Revolut</h3>
+<p>Through LAMA CASH you can arrange an exchange of PayPal and Payoneer funds for USDT, as well as operations with Wise and Revolut accounts. The minimum amount for PayPal and Payoneer exchanges is 1000 USD. Terms for deposits to Wise and Revolut depend on the payment method, the country and the recipient's current account details.</p>
+<p>LAMA CASH is not a partner or representative of these platforms. The operation is carried out on LAMA CASH terms, while the platform's own rules, including its limits, fees and payment checks, apply separately.</p>
+
+<h3>Transfers and custom tasks</h3>
+<p>Clients also turn to the service for transfers within Ukraine and abroad, SWIFT and SEPA transfers, moving cash, paying for large purchases and invoices, settlements with partners and paying salaries in cryptocurrency. Check the country, currency and payout method with the manager. Agree on requests from 200 000 USD in advance: the manager will confirm the available amount and the procedure in the quote.</p>
+</section>
+
+<section>
+<h2>Supported cryptocurrencies</h2>
+<p>LAMA CASH accepts and sends four assets: USDT (Tether), USDC, Bitcoin (BTC) and Ethereum (ETH).</p>
+<ul>
+<li><strong>USDT</strong> is a stablecoin pegged to the US dollar. Its market price is usually close to 1 USD and may deviate slightly.</li>
+<li><strong>USDC</strong> is a stablecoin issued by Circle, also pegged to the US dollar.</li>
+<li><strong>BTC</strong> is the cryptocurrency of the Bitcoin network. Its price changes during the day, so a BTC quote is valid for a limited time.</li>
+<li><strong>ETH</strong> is the main asset of the Ethereum network. The transfer fee depends on network load at the time of sending.</li>
+</ul>
+<p>LAMA CASH accepts USDT on the TRC20, ERC20, BEP20, Solana and Polygon networks. USDT is sent on TRC20 by default, other networks are available on request. BTC and ETH are transferred on their own Bitcoin and Ethereum networks, and the manager specifies the USDC network in the request.</p>
+<p>When USDT is sent on TRC20, the network fee is not deducted from your amount; on other networks it is deducted from the amount sent. Sending funds on a network that the recipient's address does not support may lead to a loss of funds, so always check the network against the manager's instructions.</p>
+</section>
+
+<section>
+<h2>How an exchange works at LAMA CASH</h2>
+<p>The exchange is handled in a chat with a manager: you describe your task, receive the terms and send funds only after everything is agreed.</p>
+<ol>
+<li><strong>Message the manager in Telegram.</strong> Tell them what you need, the amount and the city or payout method.</li>
+<li><strong>Verify who you are talking to.</strong> Copy the manager's username and check it on the <a href="https://lama-cash.com/en/verify-manager">manager verification page</a>.</li>
+<li><strong>Get a quote.</strong> The manager gives you the rate, the final amount and instructions. The rate is locked when the request is placed and is valid for 2 hours.</li>
+<li><strong>Agree on the details.</strong> Check the network, wallet address or account details, and the time and form of payout. The manager issues the address and network separately for each deal.</li>
+<li><strong>Complete the operation.</strong> Send funds strictly according to the agreed instructions. When the service sends you cryptocurrency, the manager sends a screenshot of the transaction and provides the hash on request.</li>
+</ol>
+
+<h3>What to write to the manager in your first message</h3>
+<ul>
+<li>the direction: for example, USDT to cash dollars or buying BTC;</li>
+<li>the amount and currency;</li>
+<li>the city or country of payout;</li>
+<li>the payout method: cash, card, wallet or payment system;</li>
+<li>a convenient time for the operation.</li>
+</ul>
+<p>Never share your seed phrase, private key, passwords, card CVV code or confirmation codes from SMS and apps with anyone. If the person you are chatting with asks for them, stop the conversation and verify the manager on the website.</p>
+</section>
+
+<section>
+<h2>An online crypto exchange without unnecessary meetings</h2>
+<p>An online crypto exchange in Ukraine is convenient because the quote and all arrangements happen in a chat. A meeting is only needed if you receive or hand over cash. Deposits to a card, sending crypto to a wallet and payment system operations are carried out remotely.</p>
+<p>We work on weekdays from 09:00 to 20:00 and on weekends from 10:00 to 20:00. Visits to the office are by appointment. You can write in Telegram around the clock, but at night a reply may take longer. If you are outside Ukraine, describe your country and task: the manager will tell you whether the direction is available.</p>
+</section>
+
+<section>
+<h2>Exchanging cryptocurrency for cash in Ukraine</h2>
+<p>In Ukraine, cash is paid out at currency exchange offices in 21 cities: Kyiv, Chernihiv, Sumy, Kharkiv, Poltava, Dnipro, Zaporizhzhia, Mykolaiv, Cherkasy, Odesa, Ivano-Frankivsk, Lviv, Zhytomyr, Rivne, Lutsk, Chernivtsi, Uzhhorod, Ternopil, Vinnytsia, Khmelnytskyi and Kropyvnytskyi. Ask the manager about courier delivery within Ukraine: it depends on the city.</p>
+<p>Abroad, cash is delivered by a courier. Payouts are available in cities of Poland, Germany, the Czech Republic, Austria, Switzerland, Italy, Spain, Portugal, Lithuania, Moldova, Georgia, Azerbaijan, Turkey, Israel, the UAE, the USA, the Dominican Republic, Thailand and Indonesia. If your city is not on the list, write to the manager.</p>
+<p>What to keep in mind when receiving cash:</p>
+<ul>
+<li>you send the cryptocurrency before visiting the office; sending it right at the office can be discussed with the manager;</li>
+<li>agree on a large amount in advance: banknote availability and payout time depend on it;</li>
+<li>another person can collect the money: give the manager their phone number;</li>
+<li>check with the manager before the operation whether documents are required for the payout;</li>
+<li>count the cash when you receive it, before confirming that the operation is complete.</li>
+</ul>
+</section>
+
+<section>
+<h2>How the rate is formed</h2>
+<p>The manager names the exchange rate when the request is placed and locks it for 2 hours. If the funds arrive later, the manager may recalculate the request at the current rate. If an amount different from the one in the request arrives, a recalculation is possible. LAMA CASH publishes a reference rate daily in its <a href="https://t.me/lama_cash">Telegram channel</a>.</p>
+<table>
+<thead>
+<tr><th>Factor</th><th>How it affects the quote</th></tr>
+</thead>
+<tbody>
+<tr><td>Market price of the asset</td><td>BTC and ETH rise and fall during the day, while stablecoin rates usually change only slightly</td></tr>
+<tr><td>Amount</td><td>Terms for large amounts are agreed individually</td></tr>
+<tr><td>Payout method</td><td>Cash, card and payment systems are priced differently</td></tr>
+<tr><td>City or country</td><td>Affects the availability of the required currency at the payout location</td></tr>
+<tr><td>Blockchain network</td><td>The network fee depends on the chosen blockchain and its load</td></tr>
+<tr><td>Third parties</td><td>A bank or payment system may charge its own fee</td></tr>
+</tbody>
+</table>
+<p>The minimum amount depends on the direction: for example, from 100 USD for cashing out USDT in Ukraine or withdrawing to a card, and from 1000 USD for buying USDT with cash dollars. Agree on requests from 200 000 USD with the manager in advance.</p>
+<p>Compare offers by the final amount you receive in hand or to your account. Ask for it before the transfer, taking the chosen payout method into account.</p>
+</section>
+
+<section>
+<h2>Security of operations at LAMA CASH</h2>
+<p>The security of an exchange depends on both sides: on the service's rules and on the client's attention. LAMA CASH explains the terms before funds are transferred, and each request is handled by a live manager you can contact at any stage.</p>
+
+<h3>Manager verification</h3>
+<p>Scammers create accounts with similar usernames, avatars and names. Before sending funds, copy the username of the person you are chatting with in Telegram and check it on the LAMA CASH manager verification page. If the account fails verification, stop the conversation and do not send anything.</p>
+
+<h3>Checking the network and address</h3>
+<p>Before sending cryptocurrency, check the network and wallet address against the manager's instructions. After pasting the address, compare it in full with the original: malware can replace an address in the clipboard. The manager issues the address and network for each deal. A mistake in the network or address may lead to a loss of funds: a confirmed blockchain transaction usually cannot be reversed.</p>
+
+<h3>Checking data and the source of funds</h3>
+<p>Some operations may require a check of your data or the source of funds. The manager will clarify the required information and the verification procedure for your request.</p>
+</section>
+
+<section>
+<h2>How to check a crypto exchange before trading</h2>
+<p>Before your first deal with any exchange, it is worth spending a few minutes on a check. This reduces the risk of ending up on a fake website or account posing as a well-known service.</p>
+<ul>
+<li><strong>Website address.</strong> Check the domain in the address bar: fake websites often differ by one letter or by the domain zone.</li>
+<li><strong>Manager contact.</strong> Go to Telegram using the link on the official website, not from ads, comments or private messages.</li>
+<li><strong>Terms before the transfer.</strong> A reliable service names the rate, the final amount and the procedure before you send funds.</li>
+<li><strong>Prepayment under pressure.</strong> If you are being rushed, promised a rate well above the market or asked to send funds to a new address without explanation, stop the deal.</li>
+<li><strong>Reviews and history.</strong> Look at reviews on independent platforms and check how long the service's accounts and channels have existed.</li>
+</ul>
+</section>
+
+<section>
+<h2>Why clients choose the LAMA CASH crypto exchange</h2>
+<p>LAMA CASH is a Ukrainian crypto exchange with more than four years of experience. Requests are placed through a manager who agrees on the terms and supports the exchange.</p>
+<ul>
+<li><strong>Experience.</strong> Exchange of cash, cryptocurrency and payment system funds for a variety of tasks.</li>
+<li><strong>Terms before the transfer.</strong> You know the rate, the final amount and the procedure before sending funds.</li>
+<li><strong>Cash in Ukraine and abroad.</strong> Offices in 21 cities of Ukraine and courier payouts abroad.</li>
+<li><strong>Personal support.</strong> The manager answers questions and handles the operation until it is complete.</li>
+<li><strong>Manager verification on the website.</strong> You can check the authenticity of the person you are chatting with in Telegram through a form on the website before the exchange starts.</li>
+<li><strong>Individual approach to large amounts.</strong> Terms for paying invoices and large purchases are agreed separately.</li>
+</ul>
+</section>
+
+<section>
+<h2>Popular exchange directions</h2>
+<p>The following directions are available at LAMA CASH:</p>
+<ul>
+<li>USDT to USD: exchanging Tether for dollars, including cash;</li>
+<li>USD to USDT: buying Tether with cash dollars;</li>
+<li>PayPal to USDT;</li>
+<li>Payoneer to USDT;</li>
+<li>Revolut top-up;</li>
+<li>Wise top-up;</li>
+<li>moving cash between cities and countries.</li>
+</ul>
+</section>
+
+<section>
+<h2>Place an exchange request</h2>
+<p>Write to the <a href="https://t.me/lama_cash_manager">LAMA CASH manager in Telegram</a>: specify the direction, the amount and the city. You will receive a quote and instructions before sending any funds.</p>
+</section>
+`,
+        faqs: [
+            {
+                question: "Is it safe to exchange cryptocurrency through LAMA CASH?",
+                answer: "The service states the terms before the transfer, and you can verify the manager's identity on the website. Your own checks also reduce the risk of mistakes: verify the network, address and account details before every transfer.",
+            },
+            {
+                question: "How long does an operation take?",
+                answer: "Cashing out USDT into dollars in Ukraine usually takes 10-15 minutes, a hryvnia deposit to a card 15-30 minutes, and a transfer to a European bank account 2-4 hours. The manager names the exact timing in the quote.",
+            },
+            {
+                question: "Where can I get cash for cryptocurrency in Ukraine?",
+                answer: "At currency exchange offices in 21 cities of Ukraine, including Kyiv, Kharkiv, Dnipro, Odesa and Lviv. The manager provides the office address and visit time once the request is agreed.",
+            },
+            {
+                question: "How do I exchange cryptocurrency for cash?",
+                answer: "Send the manager the asset, the amount and the city, get a quote, agree on the place and time, then follow the instructions. Before sending cryptocurrency, check the manager's username on the website.",
+            },
+            {
+                question: "Can I withdraw cryptocurrency to a bank card?",
+                answer: "Yes. Cards of Ukrainian banks, including monobank and PrivatBank, receive hryvnias; the minimum amount is 100 USD. Transfers to accounts in European banks are sent in dollars or euros.",
+            },
+            {
+                question: "How can I make sure I am writing to a real LAMA CASH manager?",
+                answer: "Paste the username of the person you are chatting with into the form on the manager verification page. If the account is not confirmed, do not send funds or share personal data.",
             },
         ],
     },

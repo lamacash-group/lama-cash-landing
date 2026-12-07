@@ -1,5 +1,5 @@
 // SEO-текст: USD to USDT (/exchange/usd-cash-to-usdt).
-// Тексты UA/RU из ТЗ сеошника вставлены без правок.
+// Тексты UA/RU из ТЗ сеошника вставлены без правок; EN переведён с RU.
 import type {SeoPage} from "../types";
 
 const page: SeoPage = {
@@ -320,6 +320,166 @@ const page: SeoPage = {
             {
                 question: "Как перевести доллар в ЮСДТ?",
                 answer: "Сообщите менеджеру сумму в долларах, город, сеть и адрес кошелька, дождитесь расчета и передайте наличные в кассе. После подтверждения приема долларов USDT отправляются на ваш адрес.",
+            },
+        ],
+    },
+    en: {
+        metaTitle: "USD to USDT: Buy USDT with Dollars | LAMA CASH",
+        metaDescription: "Exchange cash USD for USDT in 21 cities of Ukraine with LAMA CASH: from 1000 USD, USDT on TRC20 or another network on request. Rate confirmed upfront.",
+        h1: "Exchange USD to USDT",
+        html: `
+<section>
+<p>Exchanging USD for USDT through LAMA CASH suits those who have cash dollars and want to convert them into the Tether stablecoin in their own crypto wallet. You bring dollars to a currency exchange office in one of 21 cities of Ukraine, and USDT arrives at your address once the cash has been accepted.</p>
+<p>The manager names the rate and the amount of USDT you will receive before you hand over the dollars. The minimum exchange amount is 1000 USD, and the operation usually takes 10-30 minutes. Agree on the time of your visit to the office and the receiving network when placing the request.</p>
+</section>
+
+<section>
+<h2>How to exchange USD for USDT with LAMA CASH</h2>
+<p>To exchange USD for USDT, place a request with the manager, agree on the quote, hand over cash dollars at the office and receive USDT at your address. Hand over money only after the manager has confirmed the terms.</p>
+<ol>
+<li><strong>Message the manager.</strong> Specify the amount in dollars, the city and the network in which you want to receive USDT.</li>
+<li><strong>Get a quote.</strong> The manager tells you the rate and the amount of USDT you will receive. The rate is locked when the request is placed and is valid for 2 hours.</li>
+<li><strong>Provide your wallet address.</strong> Copy the address from your wallet and check the network. The address and the network must belong to the same blockchain.</li>
+<li><strong>Hand over the dollars at the office.</strong> The manager provides the office address and visit time once the request is agreed.</li>
+<li><strong>Receive USDT.</strong> After the dollars are accepted, USDT is sent to your address. The manager sends a screenshot of the transaction and provides the hash on request: you can use it to check the receipt in a blockchain explorer.</li>
+</ol>
+</section>
+
+<section>
+<h2>What to prepare before placing a request</h2>
+<p>For the quote and an office appointment, prepare:</p>
+<ul>
+<li>the amount you want to exchange in dollars, or the desired amount in USDT;</li>
+<li>the city where it is convenient to hand over cash dollars;</li>
+<li>the USDT receiving network and a wallet address on exactly that network;</li>
+<li>a convenient time to visit the office, especially for a large amount.</li>
+</ul>
+<p>To receive USDT, you only need a public wallet address. Never share passwords, confirmation codes, your seed phrase or private keys with anyone: if the person you are chatting with asks for them, stop the conversation and check the manager on the <a href="https://lama-cash.com/en/verify-manager">manager verification page</a>.</p>
+</section>
+
+<section>
+<h2>USD to USDT rate: what the quote consists of</h2>
+<p>The manager locks the USD to USDT exchange rate at LAMA CASH for 2 hours when the request is placed. If you come to the office later, the manager may update the quote at the current rate. LAMA CASH publishes a reference rate daily in its <a href="https://t.me/lama_cash">Telegram channel</a>.</p>
+<p>USDT is issued by Tether, and the token is designed as a stablecoin whose value is pegged to the US dollar. On the market, the price of USDT usually stays around 1 USD but fluctuates depending on demand and liquidity. Online converters show the market quote, not the rate of a particular exchange service.</p>
+<table>
+<thead>
+<tr><th>Factor</th><th>How it affects the quote</th></tr>
+</thead>
+<tbody>
+<tr><td>Exchange amount</td><td>Terms for large amounts are agreed individually</td></tr>
+<tr><td>USDT receiving network</td><td>On TRC20 the network fee is not deducted from your amount; on other networks it is deducted from the amount sent</td></tr>
+<tr><td>Market conditions</td><td>The rate changes with the market, so the quote is valid for a limited time</td></tr>
+<tr><td>Lock period</td><td>The quote is valid for 2 hours from the moment the request is placed</td></tr>
+</tbody>
+</table>
+<p>Compare offers by the final amount of USDT that will arrive in your wallet, not by the rate without costs. If the quote has expired, ask the manager to update it before visiting the office.</p>
+</section>
+
+<section>
+<h2>Exchanging cash USD for USDT</h2>
+<p>In the USD to USDT direction, dollars are accepted only in cash and only in Ukraine: cash is not accepted for this direction in European countries. You can hand over dollars at a currency exchange office in one of 21 cities: Kyiv, Chernihiv, Sumy, Kharkiv, Poltava, Dnipro, Zaporizhzhia, Mykolaiv, Cherkasy, Odesa, Ivano-Frankivsk, Lviv, Zhytomyr, Rivne, Lutsk, Chernivtsi, Uzhhorod, Ternopil, Vinnytsia, Khmelnytskyi and Kropyvnytskyi.</p>
+<p>Before your visit, check with the manager:</p>
+<ul>
+<li>the office address and visit time: visits are by appointment;</li>
+<li>the requirements for the banknotes you hand over;</li>
+<li>the final amount of USDT and the sending network.</li>
+</ul>
+<p>If your plans change, let the manager know in advance, preferably about an hour before the visit.</p>
+<h3>Non-cash dollars</h3>
+<p>Non-cash dollars from a bank account are not accepted in this direction. You can also buy USDT by transferring hryvnias from a card: the manager will name the terms in the quote. If your dollars are on PayPal or Payoneer, LAMA CASH has separate directions for exchanging them for USDT.</p>
+</section>
+
+<section>
+<h2>Which network to receive USDT on</h2>
+<p>By default, LAMA CASH sends USDT on the TRC20 network. Other networks are available on request: tell the manager the network you need before placing the request. The network in the request and the network of the address must match.</p>
+<p>USDT exists on several blockchains. On every network it is a Tether token, but a transfer only works within a single network. If you send USDT to an address created for a different blockchain, the funds may not reach your account, and returning them can be difficult or impossible.</p>
+<table>
+<thead>
+<tr><th>Network</th><th>Address format</th><th>Network fee</th><th>Sending USDT</th></tr>
+</thead>
+<tbody>
+<tr><td>TRC20 (TRON)</td><td>Starts with the letter T</td><td>TRX</td><td>By default, no fee is deducted from your amount</td></tr>
+<tr><td>ERC20 (Ethereum)</td><td>Starts with 0x</td><td>ETH</td><td>On request, the fee is deducted from the amount</td></tr>
+<tr><td>BEP20 (BNB Smart Chain)</td><td>Starts with 0x</td><td>BNB</td><td>On request, the fee is deducted from the amount</td></tr>
+<tr><td>Solana</td><td>A string of Latin letters and digits without the 0x prefix</td><td>SOL</td><td>On request, the fee is deducted from the amount</td></tr>
+<tr><td>Polygon</td><td>Starts with 0x</td><td>POL</td><td>On request, the fee is deducted from the amount</td></tr>
+</tbody>
+</table>
+<ul>
+<li>If you need USDT on an exchange, open its deposit section and see which networks it accepts USDT on.</li>
+<li>If you use your own wallet, make sure USDT on the required network has been added to it.</li>
+<li>ERC20, BEP20 and Polygon addresses look the same, so the network is checked by its name in the wallet, not by the address format.</li>
+<li>For further transfers, keep in mind that sending USDT from a wallet usually requires the network's native coin: TRX, ETH, BNB, SOL or POL.</li>
+</ul>
+</section>
+
+<section>
+<h2>Fees and limits</h2>
+<p>The manager names the final amount of USDT to be credited before you hand over the dollars. If you receive USDT on the TRC20 network, the network fee is not deducted from your amount. When sending on other networks, the network fee is deducted from the amount sent, which you should take into account when comparing the final amount.</p>
+<p>The minimum amount for exchanging cash USD for USDT is 1000 USD. Agree on requests from 200 000 USD with the manager in advance: this makes it easier to prepare the required volume of USDT and the visit time.</p>
+</section>
+
+<section>
+<h2>How long the operation takes</h2>
+<p>Exchanging cash dollars for USDT usually takes 10-30 minutes; checking the request or network delays may extend this. The time consists of handing over the dollars at the office, confirming their acceptance and sending USDT on the blockchain.</p>
+<p>The blockchain transaction itself usually takes a few minutes, but under heavy network load it may take longer. Extra time may be needed if:</p>
+<ul>
+<li>the operation requires a check of your data or the source of funds;</li>
+<li>the wallet address or network needs clarification;</li>
+<li>the time of the office visit needs to be agreed.</li>
+</ul>
+<p>You can check the receipt by the transaction hash in a blockchain explorer: for example, Tronscan for the TRON network or Etherscan for the Ethereum network.</p>
+</section>
+
+<section>
+<h2>Security when buying USDT</h2>
+<p>Before handing over dollars, check the address, the receiving network and the manager's contact. A confirmed blockchain transaction usually cannot be reversed.</p>
+<ul>
+<li>Copy the wallet address in full and do not type it manually.</li>
+<li>After pasting, compare the address in full with the original: malware can replace an address in the clipboard.</li>
+<li>Make sure the network in the request matches the network of the wallet.</li>
+<li>Communicate only through the official LAMA CASH contact and check the username of the person you are chatting with on the website: scammers create similar accounts.</li>
+<li>Never share your seed phrase or private keys with anyone. They are not needed to receive USDT, so such a request is a sign of fraud.</li>
+</ul>
+<p>If you notice a mistake in the address after placing the request, write to the manager immediately, while the USDT has not yet been sent. After sending, whether recovery is possible depends on the network and the recipient address; a return may be impossible. Some operations may require a check of your data or the source of funds: the manager will clarify the required information and the verification procedure for your request.</p>
+</section>
+
+<section>
+<h2>What you get when exchanging with LAMA CASH</h2>
+<ul>
+<li><strong>Terms before you hand over money.</strong> The manager confirms the rate and the amount you will receive before you give the dollars.</li>
+<li><strong>Offices in 21 cities of Ukraine.</strong> You can hand over cash dollars in a convenient city by appointment.</li>
+<li><strong>No exchange registration.</strong> There is no need to open a crypto exchange account, fund it and figure out trading pairs: USDT arrives directly at your address.</li>
+<li><strong>Support.</strong> You can write to the manager in Telegram around the clock, but at night a reply may take longer.</li>
+<li><strong>Related directions.</strong> If you later need the reverse operation, LAMA CASH offers USDT to USD exchange.</li>
+</ul>
+</section>
+
+<section>
+<h2>Place a request to exchange USD to USDT</h2>
+<p>Write to the <a href="https://t.me/lama_cash_manager">LAMA CASH manager in Telegram</a> and specify the amount in USD, the city and the USDT receiving network. The manager will send a quote before you hand over the dollars.</p>
+</section>
+`,
+        faqs: [
+            {
+                question: "What is the minimum amount for a USD to USDT exchange?",
+                answer: "The minimum amount is 1000 USD. Agree on requests from 200 000 USD with the manager in advance.",
+            },
+            {
+                question: "Can I exchange cash dollars for USDT?",
+                answer: "Yes, at currency exchange offices in 21 cities of Ukraine. In European countries, cash dollars are not accepted for buying USDT.",
+            },
+            {
+                question: "Which network should I choose to receive USDT?",
+                answer: "By default, USDT is sent on the TRC20 network; other networks are available on request. Before sending your address, open your wallet and check which network it was created on.",
+            },
+            {
+                question: "Is there a fee for buying USDT with USD?",
+                answer: "On the TRC20 network, the network fee is not deducted from your amount; on other networks it is deducted from the amount sent. The manager names the final amount of USDT to be credited before you hand over the dollars.",
+            },
+            {
+                question: "How do I convert dollars to USDT?",
+                answer: "Tell the manager the amount in dollars, the city, the network and your wallet address, wait for the quote and hand over the cash at the office. After the dollars are accepted, USDT is sent to your address.",
             },
         ],
     },
