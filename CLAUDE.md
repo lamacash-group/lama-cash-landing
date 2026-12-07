@@ -72,7 +72,7 @@ sanity/                  CMS-клиент и схемы (blog, review)
 ## Флоу заявки и оплата (подробно: `docs/ADMIN_CRM_FILES.md` §2.11)
 
 - Калькулятор → модалка проверки → `POST /api/exchange-requests` → страница заявки `/[locale]/order/<publicToken>` (noindex, доступ только по секретному токену, не по номеру).
-- Статусы: `NEW`, `AWAITING_PAYMENT`, `PAYMENT_CHECK`, `IN_PROGRESS`, `COMPLETED`, `REJECTED`, `CANCELLED`, `EXPIRED`. Клиентская логика и степпер в чистом `lib/requests/order-flow.ts`, матрица для CRM в `lib/domain/policy.ts`. Курс фиксируется на 30 минут (`ORDER_TTL_MINUTES`), просрочка ленивая (`expireOverdueRequests`).
+- Статусы: `NEW`, `AWAITING_PAYMENT`, `PAYMENT_CHECK`, `IN_PROGRESS`, `COMPLETED`, `REJECTED`, `CANCELLED`, `EXPIRED`. Клиентская логика и степпер в чистом `lib/requests/order-flow.ts`, матрица для CRM в `lib/domain/policy.ts`. Курс фиксируется на 2 часа (`ORDER_TTL_MINUTES = 120`), просрочка ленивая (`expireOverdueRequests`).
 - Реквизиты получения проверяет `validatePayoutDetails()` (`lib/requests/payout-details.ts`) по категории валюты из БД, одна функция для формы и сервера.
 - Фиатные реквизиты для платёжек (Wise, Revolut, PayPal…) менеджер добавляет в `/admin/payment-requisites`, выдаёт их `lib/payments/payment-requisites.ts` по очереди. Без адреса/реквизитов и для наличных заявка `NEW` и «ручная» (`isManualOrder`): страница без степпера, только детали и Telegram.
 - Адрес депозита выдаёт `lib/payments/deposit-address.ts` из пула `DepositAddress` (`/admin/deposit-addresses`): сначала адреса WestWallet по тикеру монеты, потом ручные. Новый способ получения адресов (xpub и т.п.) добавляется как `DepositAddressProvider`, код заявки не трогается.

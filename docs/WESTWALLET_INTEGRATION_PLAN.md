@@ -43,7 +43,7 @@
 - `lib/payments/deposit-address.ts` — интерфейс `DepositAddressProvider`, `poolProvider` (пул `DepositAddress`, `FOR UPDATE SKIP LOCKED`, одноразовые `lockedByRequestId` и общие `isReusable`). `allocate()` вызывается **внутри транзакции создания заявки** → там нельзя делать HTTP.
 - Модель `DepositAddress` (`prisma/schema.prisma`), админка `/admin/deposit-addresses` (`components/admin/deposit-addresses-management.tsx`, `actions/admin/deposit-addresses.ts`).
 - Заявка: поля `depositAddress/depositNetwork/depositMemo/clientTxHash/clientPaidAt/paymentConfirmedAt`.
-- `lib/requests/order-service.ts`: `expireOverdueRequests` (ленивая просрочка), `getOrderByToken`, `markOrderPaid`, `cancelOrder`. `lib/requests/order-flow.ts`: статусы, `chainOf()`, `chainNeedsMemo()`, TTL 30 мин.
+- `lib/requests/order-service.ts`: `expireOverdueRequests` (ленивая просрочка), `getOrderByToken`, `markOrderPaid`, `cancelOrder`. `lib/requests/order-flow.ts`: статусы, `chainOf()`, `chainNeedsMemo()`, TTL 2 часа.
 - `lib/domain/policy.ts`: `AWAITING_PAYMENT → PAYMENT_CHECK | IN_PROGRESS | REJECTED | CANCELLED | EXPIRED`, `PAYMENT_CHECK → IN_PROGRESS | REJECTED`.
 - Страница клиента: `app/[locale]/(pages)/order/[token]/page.tsx`, `components/Order/*`, `actions/order/order.ts`. (В исходном ТЗ был путь `/exchange/[id]` — неверно, у нас `/order/<publicToken>`.)
 - `lib/config/env.ts` — опциональные env, интеграции без env работают как mock.

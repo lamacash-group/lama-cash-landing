@@ -15,8 +15,8 @@ export type OrderStatus =
 
 export type AssetCategory = "CRYPTO" | "CASH" | "PAYMENT";
 
-/** Сколько действует зафиксированный курс и ждём оплату. */
-export const ORDER_TTL_MINUTES = 30;
+/** Сколько действует зафиксированный курс и ждём оплату (2 часа, как в SEO-текстах сайта). */
+export const ORDER_TTL_MINUTES = 120;
 
 export const TERMINAL_STATUSES: readonly OrderStatus[] = ["COMPLETED", "REJECTED", "CANCELLED", "EXPIRED"];
 
