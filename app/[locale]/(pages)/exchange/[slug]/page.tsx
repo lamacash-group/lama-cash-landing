@@ -409,7 +409,8 @@ export default async function ExchangePage({params}: Props) {
                             </div>
                         </div>
 
-                        <article className="prose-lama">
+                        {/* min-w-0: иначе колонка сетки растягивается под широкую таблицу и та не скроллится */}
+                        <article className="prose-lama min-w-0">
                             {seo && <SeoArticle html={seo.html}/>}
                             {article && (
                                 <>
