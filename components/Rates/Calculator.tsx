@@ -15,6 +15,8 @@ import {validatePayoutDetails, type PayoutErrorCode, type PayoutField} from "@/l
 import {PayoutFields, type PayoutValues} from "@/components/Rates/PayoutFields";
 import {OrderReviewDialog, type ReviewData} from "@/components/Rates/OrderReviewDialog";
 import {CALCULATOR_PRESET_EVENT, type CalculatorPresetDetail} from "@/lib/rates/calculator-preset-event";
+import { CALCULATOR_ENABLED } from "@/lib/features";
+import CalculatorStub from "@/components/Rates/CalculatorStub";
 
 const EMPTY_PAYOUT: PayoutValues = {walletAddress: "", walletMemo: "", recipientAccount: "", recipientName: "", comment: ""};
 
@@ -214,7 +216,15 @@ const uiTexts = {
     }
 };
 
-export default function Calculator({
+
+export default function Calculator(props: CalculatorProps = {}) {
+    if (!CALCULATOR_ENABLED) {
+        return <CalculatorStub className={props.className} giveTicker={props.initialGiveTicker} getTicker={props.initialGetTicker} />;
+    }
+    return <CalculatorWidget {...props} />;
+}
+
+function CalculatorWidget({
                                        initialGiveTicker,
                                        initialGetTicker,
                                        initialCityName,
