@@ -16,6 +16,8 @@ import {
     WalletIcon,
 } from "@/components/shared/Icons";
 import {SectionHeading} from "@/components/shared/SectionHeading";
+import {SeoArticle} from "@/components/SeoArticle";
+import {getExchangeSeo} from "@/content/seo";
 import {getCanonicalUrl, getAlternateLanguages} from "@/lib/seo";
 import {getCalculatorConfig} from "@/lib/rates/calculator-config";
 
@@ -47,14 +49,17 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
         return {};
     }
 
-    const h1 = config.h1[locale] || config.h1.uk;
-    const description = config.description[locale] || config.description.uk;
-    const title = `${h1}`;
+    // SEO-текст из ТЗ задаёт полный title (уже с брендом) и мета-описание;
+    // без него страница работает по-старому: title = H1 + шаблон layout.
+    const seo = getExchangeSeo(slug, locale);
+    const title = seo?.metaTitle ?? (config.h1[locale] || config.h1.uk);
+    const description =
+        seo?.metaDescription ?? (config.description[locale] || config.description.uk);
 
     const canonicalUrl = getCanonicalUrl(locale, `/exchange/${slug}`);
 
     return {
-        title,
+        title: seo ? {absolute: title} : title,
         description,
         alternates: {
             canonical: canonicalUrl,
@@ -107,11 +112,12 @@ export default async function ExchangePage({params}: Props) {
 
     const t = await getTranslations({locale, namespace: "ExchangeTemplate"});
 
-    const h1 = config.h1[locale] || config.h1.uk;
+    const seo = getExchangeSeo(slug, locale);
+    const h1 = seo?.h1 ?? (config.h1[locale] || config.h1.uk);
     const description = config.description[locale] || config.description.uk;
     const badgeText = config.badge[locale] || config.badge.uk;
-    const faqs = config.faqs[locale] || config.faqs.uk || [];
-    const article = config.seoArticle[locale] || config.seoArticle.uk;
+    const faqs = seo?.faqs ?? config.faqs?.[locale] ?? config.faqs?.uk ?? [];
+    const article = seo ? undefined : config.seoArticle?.[locale] || config.seoArticle?.uk;
 
     const currentPairLabel = `${config.giveCurrency} → ${config.receiveCurrency}`;
     const canonicalUrl = `https://lama-cash.com/${locale}/exchange/${slug}`;
@@ -387,9 +393,10 @@ export default async function ExchangePage({params}: Props) {
                                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#7134c2]">
                                     {t("guideEyebrow")}
                                 </p>
-                                <h2 className="font-display mt-3 text-3xl font-black uppercase leading-[1.1] md:text-5xl">
+                                {/* Не заголовок: дублировал бы H1 страницы. */}
+                                <p className="font-display mt-3 text-3xl font-black uppercase leading-[1.1] md:text-5xl">
                                     {h1}
-                                </h2>
+                                </p>
                                 <div className="mt-8 rounded-3xl bg-[#171717] p-6 text-white">
                                     <ShieldIcon className="size-8 text-[#5ff6ba]"/>
                                     <p className="font-display mt-5 text-lg font-black uppercase">
@@ -403,6 +410,7 @@ export default async function ExchangePage({params}: Props) {
                         </div>
 
                         <article className="prose-lama">
+                            {seo && <SeoArticle html={seo.html}/>}
                             {article && (
                                 <>
                                     <p className="lead">{article.lead}</p>

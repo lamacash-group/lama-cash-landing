@@ -243,3 +243,84 @@
   color: rgba(23, 23, 23, 0.75);
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 }
+
+/* SEO-тексты из ТЗ (content/seo, components/SeoArticle): полный HTML с h2/h3,
+   списками, таблицами и ссылками. Используется вместе с .prose-lama. */
+.prose-seo > section + section {
+  margin-top: 2.75rem;
+}
+
+.prose-seo section > h2:first-child {
+  margin-top: 0;
+}
+
+.prose-seo h3 {
+  font-size: 1.125rem;
+  margin-top: 1.75rem;
+  margin-bottom: 0.6rem;
+}
+
+@media (min-width: 768px) {
+  .prose-seo h3 {
+    font-size: 1.25rem;
+  }
+}
+
+.prose-seo ul,
+.prose-seo ol {
+  margin: 0 0 1.25rem;
+  padding-left: 1.4rem;
+  color: rgba(23, 23, 23, 0.7);
+  line-height: 1.75;
+}
+
+.prose-seo ul {
+  list-style: disc;
+}
+
+.prose-seo ol {
+  list-style: decimal;
+}
+
+.prose-seo li {
+  margin-bottom: 0.5rem;
+  padding-left: 0.25rem;
+}
+
+.prose-seo li::marker {
+  color: #7134c2;
+  font-weight: 700;
+}
+
+.prose-seo strong {
+  color: #171717;
+  font-weight: 600;
+}
+
+.prose-seo a {
+  color: #7134c2;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s;
+}
+
+.prose-seo a:hover {
+  color: #3c157f;
+}
+
+.prose-seo .seo-table {
+  margin: 1.5rem 0 1.75rem;
+  overflow-x: auto;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 1.5rem;
+}
+
+.prose-seo .seo-table th,
+.prose-seo .seo-table td {
+  min-width: 8rem;
+  vertical-align: top;
+}
+
+.prose-seo .seo-table tr:last-child td {
+  border-bottom: 0;
+}
