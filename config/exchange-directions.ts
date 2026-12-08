@@ -29,7 +29,8 @@ export interface ExchangeDirectionConfig {
   badge: Record<string, string>;
   h1: Record<string, string>;
   description: Record<string, string>;
-  seoArticle: Record<
+  /** Старый формат статьи. Если для slug есть текст в content/seo, он важнее и это поле не задаётся. */
+  seoArticle?: Record<
     string,
     {
       lead: string;
@@ -39,7 +40,8 @@ export interface ExchangeDirectionConfig {
       }>;
     }
   >;
-  faqs: Record<string, FAQItem[]>;
+  /** Как и seoArticle: при тексте в content/seo FAQ берётся оттуда. */
+  faqs?: Record<string, FAQItem[]>;
   steps: StepItem[];
   benefits: BenefitItem[];
 }
@@ -108,7 +110,7 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
     giveCurrency: "USDT",
     receiveCurrency: "USD",
     defaultRate: 1.0,
-    minAmount: 200,
+    minAmount: 100,
     reserve: "$250 000+",
     speed: "15 хв",
     badge: {
@@ -122,119 +124,9 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
       en: "Exchange USDT to USD Cash in Ukraine",
     },
     description: {
-      uk: "Безпечний вивід USDT у готівковий USD у касах Lama Cash (Київ, Львів, Одеса). Основна мережа TRC20. Мінімальна сума від $200, автодоставка від $30 000.",
-      ru: "Безопасный вывод USDT в наличный USD в кассах Lama Cash (Киев, Львов, Одесса). Основная сеть TRC20. Минимум от $200, автодоставка от $30 000.",
-      en: "Secure USDT withdrawal to cash USD at Lama Cash branches (Kyiv, Lviv, Odesa). Primary network TRC20. Minimum from $200, courier delivery from $30,000.",
-    },
-    seoArticle: {
-      uk: {
-        lead: "Вивід USDT у готівкові долари в Україні здійснюється через офіси в центрі міст або за допомогою служби інкасації. Ми гарантуємо перевірку кожної купюри на банківських детекторах та повну AML-чистоту цифрових активів.",
-        sections: [
-          {
-            title: "Умови обміну та мінімальні ліміти",
-            content:
-              "Мінімальна сума для обміну USDT на готівкові долари становить $200 (або еквівалент). Базовою мережею для швидких розрахунків є TRC20 (Tether на Tron), проте за попереднім запитом менеджер може надати реквізити в мережах ERC20, Arbitrum, Polygon або TON.",
-          },
-          {
-            title: "Кур'єрська доставка та інкасація від $30 000",
-            content:
-              "Для великих сум від $30 000 доступна опція доставки готівки броньованим авто у супроводі охорони. Послуга діє в межах Києва, Львова, Одеси та найближчих передмість після індивідуального підтвердження черговим менеджером.",
-          },
-          {
-            title: "Як проходить видача доларів у касі",
-            content:
-              "Операція займає в середньому 15 хвилин. Ви приїжджаєте в офіс у погоджений слот, перераховуєте готівку на лічильнику з перевіркою детекторами валют і відправляєте USDT на надану менеджером адресу.",
-          },
-        ],
-      },
-      ru: {
-        lead: "Вывод USDT в наличные доллары в Украине через офисы в центре Киева, Львова и Одессы или посредством защищенной автодоставки.",
-        sections: [
-          {
-            title: "Условия и минимальная сумма сделки",
-            content:
-              "Минимальный порог обмена составляет $200. Основной блокчейн-сетью для переводов является TRC20 (другие сети, такие как ERC20 или Polygon, подключаются по запросу).",
-          },
-          {
-            title: "Доставка инкассатором от $30 000",
-            content:
-              "Для объемов от $30 000 доступна адресная доставка наличных с вооруженным сопровождением по предварительному согласованию с менеджером.",
-          },
-        ],
-      },
-      en: {
-        lead: "Cash out USDT to physical USD banknotes at secure private desks in central Kyiv, Lviv, and Odesa, or via dedicated cash transport.",
-        sections: [
-          {
-            title: "Exchange parameters and network options",
-            content:
-              "Minimum exchange threshold is $200. The default settlement blockchain is TRC20, ensuring near-instant transfers and lowest network fees (ERC20/Polygon/TON upon request).",
-          },
-          {
-            title: "Armored cash delivery from $30,000",
-            content:
-              "Dedicated courier delivery is available for orders starting from $30,000 across major Ukrainian metropolitan areas.",
-          },
-        ],
-      },
-    },
-    faqs: {
-      uk: [
-        {
-          question: "Яка мінімальна сума для отримання готівкових доларів?",
-          answer:
-            "Мінімальна сума для видачі готівки в офісі становить $200 (або еквівалент в USDT).",
-        },
-        {
-          question: "У якій мережі здійснюється переказ USDT?",
-          answer:
-            "Основна та найшвидша мережа для розрахунків — TRC20. Також за запитом менеджер надасть реквізити в ERC20, Polygon або TON.",
-        },
-        {
-          question: "З якої суми доступна адресна доставка кур'єром?",
-          answer:
-            "Доставка готівки автомобілем інкасації доступна для сум від $30 000 після погодження часу та адреси з менеджером.",
-        },
-        {
-          question: "Скільки часу триває зустріч в офісі?",
-          answer:
-            "Стандартна процедура обміну займає близько 15 хвилин після підтвердження транзакції в блокчейні.",
-        },
-      ],
-      ru: [
-        {
-          question: "Какая минимальная сумма обмена USDT на наличные USD?",
-          answer:
-            "Минимальная сумма составляет $200 (или эквивалент в USDT).",
-        },
-        {
-          question: "В какой сети принимается USDT?",
-          answer:
-            "Основная сеть — TRC20. Сети ERC20, Polygon и TON доступны по запросу у менеджера.",
-        },
-        {
-          question: "С какой суммы осуществляется доставка?",
-          answer:
-            "Инкассаторская доставка наличных курьером доступна для сумм от $30 000.",
-        },
-      ],
-      en: [
-        {
-          question: "What is the minimum amount for USDT to USD cash exchange?",
-          answer:
-            "The minimum in-branch cash exchange amount is $200 (or equivalent in USDT).",
-        },
-        {
-          question: "Which blockchain network is used by default?",
-          answer:
-            "TRC20 is our primary network for instant execution and minimal fees. ERC20, Polygon, and TON are available upon request.",
-        },
-        {
-          question: "What is the courier delivery minimum?",
-          answer:
-            "Armored cash delivery is provided for orders starting from $30,000.",
-        },
-      ],
+      uk: "Безпечний вивід USDT у готівковий USD у касах Lama Cash (Київ, Львів, Одеса). Основна мережа TRC20. Мінімальна сума від $100, автодоставка від $30 000.",
+      ru: "Безопасный вывод USDT в наличный USD в кассах Lama Cash (Киев, Львов, Одесса). Основная сеть TRC20. Минимум от $100, автодоставка от $30 000.",
+      en: "Secure USDT withdrawal to cash USD at Lama Cash branches (Kyiv, Lviv, Odesa). Primary network TRC20. Minimum from $100, courier delivery from $30,000.",
     },
     steps: [
       {
@@ -245,9 +137,9 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
           en: "Telegram Request",
         },
         text: {
-          uk: "Вкажіть суму від $200 та місто — менеджер відповість за кілька хвилин.",
-          ru: "Укажите сумму от $200 и город — менеджер ответит за несколько минут.",
-          en: "Specify amount from $200 and target city — manager replies in minutes.",
+          uk: "Вкажіть суму від $100 та місто — менеджер відповість за кілька хвилин.",
+          ru: "Укажите сумму от $100 и город — менеджер ответит за несколько минут.",
+          en: "Specify amount from $100 and target city — manager replies in minutes.",
         },
       },
       {
@@ -298,13 +190,13 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
     giveCurrency: "USD",
     receiveCurrency: "USDT",
     defaultRate: 1.0,
-    minAmount: 200,
+    minAmount: 1000,
     reserve: "300 000+ USDT",
     speed: "15 хв",
     badge: {
-      uk: "Купівля USDT від $200 • Мережа TRC20",
-      ru: "Покупка USDT от $200 • Сеть TRC20",
-      en: "Buy USDT from $200 • TRC20 network",
+      uk: "Купівля USDT від $1 000 • Мережа TRC20",
+      ru: "Покупка USDT от $1 000 • Сеть TRC20",
+      en: "Buy USDT from $1,000 • TRC20 network",
     },
     h1: {
       uk: "Купівля USDT за готівкові USD в Україні",
@@ -312,71 +204,9 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
       en: "Buy USDT with Cash USD in Ukraine",
     },
     description: {
-      uk: "Купівля Tether USDT за готівкові долари у відділеннях Lama Cash. Мінімальна сума від $200, доставка від $30 000. Миттєве зарахування на гаманець у мережі TRC20.",
-      ru: "Покупка Tether USDT за наличные доллары в кассах Lama Cash. Минимальная сумма от $200, доставка от $30 000. Моментальное зачисление в сети TRC20.",
-      en: "Buy Tether USDT with cash USD at Lama Cash branches. Minimum from $200, delivery from $30,000. Instant wallet crediting via TRC20.",
-    },
-    seoArticle: {
-      uk: {
-        lead: "Купівля криптовалюти за готівку — швидкий спосіб поповнити баланс некастодіального або біржового гаманця без банківських фінмоніторингів та лімітів.",
-        sections: [
-          {
-            title: "Як проходить купівля USDT за долари",
-            content:
-              "Ви передаєте готівковий USD у касі, де купюри перевіряються на лічильнику валют. Одразу після цього менеджер відправляє еквівалентну суму USDT на ваш гаманець у мережі TRC20 (або іншій узгодженій мережі). Мінімальний поріг — $200.",
-          },
-          {
-            title: "Інкасація готівки від $30 000",
-            content:
-              "Якщо ви плануєте велику угоду від $30 000, команда інкасації виїжджає на заздалегідь узгоджену адресу у вашому місті з мобільним лічильником валют.",
-          },
-        ],
-      },
-      ru: {
-        lead: "Покупка криптовалюты за наличные доллары в Украине без очередей и посредников.",
-        sections: [
-          {
-            title: "Минимальный порог и процедура",
-            content:
-              "Сумма сделки начинается от $200. Перевод USDT осуществляется в сети TRC20 сразу после пересчета банкнот.",
-          },
-        ],
-      },
-      en: {
-        lead: "Acquire Tether USDT with cash USD directly into your non-custodial wallet.",
-        sections: [
-          {
-            title: "Transaction requirements",
-            content:
-              "Minimum exchange volume is $200. Fast blockchain dispatch via TRC20 network ensures instant balance credit.",
-          },
-        ],
-      },
-    },
-    faqs: {
-      uk: [
-        {
-          question: "Яка мінімальна сума купівлі USDT за долари?",
-          answer: "Мінімальна сума купівлі становить від $200.",
-        },
-        {
-          question: "Чи можна замовити виїзд інкасатора?",
-          answer:
-            "Так, кур'єрська інкасація доступна для угод від $30 000.",
-        },
-      ],
-      ru: [
-        {
-          question: "Какая минимальная сумма покупки USDT?",
-          answer: "Минимальная сумма покупки составляет $200.",
-        },
-      ],
-      en: [
-        {
-          question: "What is the minimum volume to buy USDT with cash?",
-          answer: "The minimum purchase volume is $200.",
-        },
-      ],
+      uk: "Купівля Tether USDT за готівкові долари у відділеннях Lama Cash. Мінімальна сума від $1 000, доставка від $30 000. Миттєве зарахування на гаманець у мережі TRC20.",
+      ru: "Покупка Tether USDT за наличные доллары в кассах Lama Cash. Минимальная сумма от $1 000, доставка от $30 000. Моментальное зачисление в сети TRC20.",
+      en: "Buy Tether USDT with cash USD at Lama Cash branches. Minimum from $1,000, delivery from $30,000. Instant wallet crediting via TRC20.",
     },
     steps: [
       {
@@ -732,7 +562,7 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
     defaultRate: 0.96,
     minAmount: 1000,
     reserve: "150 000+ USDT",
-    speed: "2–4 години (протягом робочого дня)",
+    speed: "15–30 хв",
     badge: {
       uk: "Тільки Personal Accounts • Від $1 000",
       ru: "Только Personal Accounts • От $1 000",
@@ -744,96 +574,9 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
       en: "Exchange PayPal to USDT",
     },
     description: {
-      uk: "Безпечний вивід коштів з PayPal на USDT. Мінімальна сума від $1 000, регламент 2–4 години. Тільки з особистих акаунтів (Personal Accounts).",
-      ru: "Безопасный вывод средств с PayPal на USDT. Минимум от $1 000, регламент 2–4 часа. Только с личных аккаунтов (Personal Accounts).",
-      en: "Secure PayPal balance conversion to USDT. Minimum $1,000, 2–4 hour processing. Personal accounts only.",
-    },
-    seoArticle: {
-      uk: {
-        lead: "Виведення балансу з платіжної системи PayPal у стейблкоїни USDT з дотриманням суворих вимог фінансової безпеки.",
-        sections: [
-          {
-            title: "Сувора вимога: виключно особисті акаунти (Personal Accounts)",
-            content:
-              "УВАГА: Ми приймаємо перекази виключно з особистих акаунтів (Personal Accounts), зареєстрованих на ваше ім'я. Платежі від юридичних осіб (Business / Corporate Accounts) або від третіх сторін суворо не приймаються та повертаються відправнику з вирахуванням комісій платіжної системи.",
-          },
-          {
-            title: "Регламент обробки та мінімальна сума",
-            content:
-              "Мінімальна сума для обміну PayPal на USDT становить $1 000. Час обробки заявки та виплати становить 2–4 години протягом робочого дня після фактичного надходження коштів на рахунок.",
-          },
-        ],
-      },
-      ru: {
-        lead: "Вывод средств с баланса PayPal в криптовалюту USDT с соблюдением требований финансового контроля.",
-        sections: [
-          {
-            title: "Требование: только личные аккаунты (Personal Accounts)",
-            content:
-              "ВАЖНО: Обмен производится только с личных аккаунтов (Personal Accounts). Платежи от юридических лиц или третьих сторон категорически не принимаются.",
-          },
-          {
-            title: "Лимиты и регламент",
-            content:
-              "Минимальная сумма — $1 000. Срок обработки заявки составляет 2–4 часа в течение рабочего дня.",
-          },
-        ],
-      },
-      en: {
-        lead: "Convert PayPal balance directly into Tether USDT safely and predictably.",
-        sections: [
-          {
-            title: "Strict policy: Personal accounts only",
-            content:
-              "IMPORTANT: We only accept payments from Personal Accounts matching your verified identity. Payments from legal entities, corporate profiles, or third parties are strictly prohibited and will be rejected.",
-          },
-          {
-            title: "Processing timeframe and limits",
-            content:
-              "The minimum transaction volume is $1,000. Standard execution window is 2–4 hours during regular business hours.",
-          },
-        ],
-      },
-    },
-    faqs: {
-      uk: [
-        {
-          question: "Чи можна надіслати кошти з корпоративного акаунту або від компанії?",
-          answer:
-            "Ні. Прийом коштів здійснюється тільки з особистих акаунтів (Personal Accounts). Платежі від юридичних осіб або третіх сторін не приймаються.",
-        },
-        {
-          question: "Яка мінімальна сума обміну PayPal на USDT?",
-          answer: "Мінімальна сума обміну становить $1 000.",
-        },
-        {
-          question: "Скільки часу займає зарахування криптовалюти?",
-          answer:
-            "Регламент обробки становить 2–4 години протягом робочого дня після успішного підтвердження платежу в PayPal.",
-        },
-      ],
-      ru: [
-        {
-          question: "Можно ли отправить платеж с бизнес-аккаунта компании?",
-          answer:
-            "Нет. Принимаются средства исключительно с личных аккаунтов (Personal Accounts). Платежи от юридических лиц или третьих сторон отклоняются.",
-        },
-        {
-          question: "Какова минимальная сумма обмена PayPal?",
-          answer: "Минимальная сумма составляет $1 000.",
-        },
-      ],
-      en: [
-        {
-          question: "Can I send funds from a business or corporate PayPal profile?",
-          answer:
-            "No. Only payments from personal accounts are accepted. Transfers from legal entities or third parties are strictly rejected.",
-        },
-        {
-          question: "What is the minimum exchange volume for PayPal?",
-          answer: "The minimum exchange limit is $1,000.",
-        },
-      ],
+      uk: "Безпечний вивід коштів з PayPal на USDT. Мінімальна сума від $1 000, регламент 15–30 хвилин. Тільки з особистих акаунтів (Personal Accounts).",
+      ru: "Безопасный вывод средств с PayPal на USDT. Минимум от $1 000, регламент 15–30 минут. Только с личных аккаунтов (Personal Accounts).",
+      en: "Secure PayPal balance conversion to USDT. Minimum $1,000, 15–30 min processing. Personal accounts only.",
     },
     steps: [
       {
@@ -883,9 +626,9 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
           en: "Receive USDT",
         },
         text: {
-          uk: "Менеджер виплачує USDT протягом 2–4 годин робочого дня.",
-          ru: "Менеджер выплачивает USDT в течение 2–4 часов рабочего дня.",
-          en: "Receive USDT within 2–4 hours during the business day.",
+          uk: "Менеджер виплачує USDT протягом 15–30 хвилин.",
+          ru: "Менеджер выплачивает USDT в течение 15–30 минут.",
+          en: "Receive USDT within 15–30 minutes.",
         },
       },
     ],
@@ -1043,7 +786,7 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
     defaultRate: 0.97,
     minAmount: 1000,
     reserve: "200 000+ USDT",
-    speed: "2–4 години (протягом робочого дня)",
+    speed: "20–40 хв",
     badge: {
       uk: "Тільки Personal Accounts • Від $1 000",
       ru: "Только Personal Accounts • От $1 000",
@@ -1055,73 +798,9 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
       en: "Exchange Payoneer to USDT",
     },
     description: {
-      uk: "Виведення коштів з Payoneer на криптовалютний гаманець USDT. Від $1 000, регламент 2–4 години. Тільки з особистих акаунтів (Personal Accounts).",
-      ru: "Вывод средств с Payoneer на криптокошелек USDT. От $1 000, регламент 2–4 часа. Только с личных аккаунтов (Personal Accounts).",
-      en: "Withdraw Payoneer funds into USDT crypto wallets. From $1,000, 2–4 hour processing. Personal accounts only.",
-    },
-    seoArticle: {
-      uk: {
-        lead: "Виведення коштів з акаунтів Payoneer у стейблкоїни USDT для IT-фахівців та фрилансерів.",
-        sections: [
-          {
-            title: "Вимога до акаунтів: виключно особисті (Personal Accounts)",
-            content:
-              "УВАГА: Оплата приймається виключно з особистих профілів Payoneer (Personal Accounts). Платежі від компаній або третіх осіб не обслуговуються.",
-          },
-          {
-            title: "Мінімальна сума та терміни",
-            content:
-              "Мінімальний обсяг заявки — $1 000. Виплата USDT здійснюється протягом 2–4 годин після надходження коштів.",
-          },
-        ],
-      },
-      ru: {
-        lead: "Вывод средств с Payoneer в USDT быстро и по правилам финансовой безопасности.",
-        sections: [
-          {
-            title: "Только Personal Accounts",
-            content:
-              "Транзакции принимаются только с персональных аккаунтов фрилансеров и специалистов. Корпоративные платежи отклоняются.",
-          },
-        ],
-      },
-      en: {
-        lead: "Directly transfer Payoneer balance into crypto USDT tokens.",
-        sections: [
-          {
-            title: "Personal accounts policy",
-            content:
-              "Transactions are processed exclusively from verified Personal Accounts. Corporate/company balances are strictly not accepted.",
-          },
-        ],
-      },
-    },
-    faqs: {
-      uk: [
-        {
-          question: "Чи приймаються платежі від юридичних осіб або компаній?",
-          answer:
-            "Ні. Прийом коштів здійснюється тільки з особистих акаунтів (Personal Accounts). Платежі від компаній або третіх осіб не приймаються.",
-        },
-        {
-          question: "Яка мінімальна сума для виведення з Payoneer?",
-          answer: "Мінімальна сума становить $1 000.",
-        },
-      ],
-      ru: [
-        {
-          question: "Принимаются ли платежи от юридических лиц?",
-          answer:
-            "Нет. Только с личных аккаунтов (Personal Accounts). Платежи от юридических лиц или третьих сторон не принимаются.",
-        },
-      ],
-      en: [
-        {
-          question: "Can I transfer funds from a business Payoneer profile?",
-          answer:
-            "No. Only personal profiles are supported. Transfers from third parties or corporate entities will be declined.",
-        },
-      ],
+      uk: "Виведення коштів з Payoneer на криптовалютний гаманець USDT. Від $1 000, регламент 20–40 хвилин. Тільки з особистих акаунтів (Personal Accounts).",
+      ru: "Вывод средств с Payoneer на криптокошелек USDT. От $1 000, регламент 20–40 минут. Только с личных аккаунтов (Personal Accounts).",
+      en: "Withdraw Payoneer funds into USDT crypto wallets. From $1,000, 20–40 min processing. Personal accounts only.",
     },
     steps: [
       {
@@ -1171,9 +850,9 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
           en: "Receive USDT",
         },
         text: {
-          uk: "Менеджер виплачує еквівалент у USDT протягом 2–4 годин.",
-          ru: "Менеджер выплачивает USDT в течение 2–4 часов.",
-          en: "Manager transfers equivalent USDT within 2–4 hours.",
+          uk: "Менеджер виплачує еквівалент у USDT протягом 20–40 хвилин.",
+          ru: "Менеджер выплачивает USDT в течение 20–40 минут.",
+          en: "Manager transfers equivalent USDT within 20–40 minutes.",
         },
       },
     ],

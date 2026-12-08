@@ -63,7 +63,7 @@ export function OrderReviewDialog({open, onOpenChange, data, submitting, error, 
                 closeButtonClass="text-neutral-500 hover:text-black"
             >
                 <DialogTitle className="pr-8 text-center font-getvoip text-2xl font-bold leading-tight">{t("title")}</DialogTitle>
-                <DialogDescription className="sr-only">{t("rateLock", {minutes: ORDER_TTL_MINUTES})}</DialogDescription>
+                <DialogDescription className="sr-only">{t("rateLock", {hours: ORDER_TTL_MINUTES / 60})}</DialogDescription>
 
                 <dl className="divide-y divide-neutral-100 rounded-2xl border border-neutral-200">
                     {rows.map(([label, value, mono]) => (
@@ -75,7 +75,7 @@ export function OrderReviewDialog({open, onOpenChange, data, submitting, error, 
                 </dl>
 
                 <div className="space-y-2 text-xs leading-relaxed text-neutral-600">
-                    <p>{t("rateLock", {minutes: ORDER_TTL_MINUTES})}</p>
+                    <p>{t("rateLock", {hours: ORDER_TTL_MINUTES / 60})}</p>
                     {data.giveCategory === "CRYPTO" && <p>{t("cryptoGive", {network: data.giveChain ?? ""})}</p>}
                     {data.getCategory === "CASH" && <p>{t("cashGet")}</p>}
                     {data.giveCategory === "CRYPTO" && (

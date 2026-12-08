@@ -186,6 +186,10 @@
       }
     }
   },
+  "SeoText": {
+    "expand": "Read more",
+    "collapse": "Show less"
+  },
   "ManagerCheckBanner": {
     "title": "WRITING TO A\nLAMA CASH MANAGER?",
     "subtitle": "make sure they are real",
@@ -358,7 +362,7 @@
       "phone": "Phone",
       "email": "Email",
       "comment": "Comment",
-      "rateLock": "The rate is locked for {minutes} minutes after the request is created. If payment does not arrive in time, the request closes and you will need a new quote.",
+      "rateLock": "The rate is locked for {hours, plural, one {# hour} other {# hours}} after the request is created. If payment does not arrive in time, the request closes and you will need a new quote.",
       "cryptoGive": "After confirming, you will get a payment address. Send the exact amount in a single transaction on the {network} network.",
       "cashGet": "Once payment arrives, the operator will tell you where and when to collect cash.",
       "aml": "Incoming crypto goes through an AML check. Funds from sanctioned platforms may be frozen while it is reviewed.",

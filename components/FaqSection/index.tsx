@@ -6,31 +6,20 @@ import {clsx} from "clsx";
 import {useTranslations} from "next-intl";
 
 interface FaqItem {
-    id: string;
     question: string;
     answer: string;
 }
 
-const initialFaqData: FaqItem[] = [
-    { id: "item1", question: "", answer: "" },
-    { id: "item2", question: "", answer: "" },
-    { id: "item3", question: "", answer: "" },
-    { id: "item4", question: "", answer: "" },
-    { id: "item5", question: "", answer: "" },
-    { id: "item6", question: "", answer: "" },
-    { id: "item7", question: "", answer: "" },
-    { id: "item8", question: "", answer: "" },
-];
+type Props = {
+    /** Вопросы готовит страница: те же данные идут в разметку FAQPage. */
+    items: FaqItem[];
+};
 
-const FAQSection: React.FC = () => {
+const FAQSection: React.FC<Props> = ({items}) => {
     const [openId, setOpenId] = useState<string | null>(null);
     const t = useTranslations("FaqSection");
 
-    const faqData = initialFaqData.map((item) => ({
-        ...item,
-        question: t(`items.${item.id}.question`),
-        answer: t(`items.${item.id}.answer`),
-    }));
+    const faqData = items.map((item, idx) => ({...item, id: `item${idx + 1}`}));
 
 
     const toggleAccordion = (id: string) => {

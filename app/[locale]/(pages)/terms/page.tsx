@@ -93,7 +93,7 @@ const termsData: Record<string, TermsContent> = {
                 paragraphs: [
                     "2.1 Клієнт самостійно формує заявку через форму калькулятора або через офіційного верифікованого менеджера Telegram (@lama_cash_manager).",
                     "2.2 Клієнт зобов'язаний надати точні та актуальні контактні дані (дійсний нікнейм Telegram, опціонально телефон та email) та перевірити правильність реквізитів і відповідність стандарту блокчейн-мережі (TRC20, ERC20, BEP20, Polygon тощо).",
-                    "2.3 Оплата заявки Клієнтом має бути здійснена протягом регламентного часу (за замовчуванням — 30 хвилин для онлайн-платежів або у погоджений термін для готівкових візитів)."
+                    "2.3 Оплата заявки Клієнтом має бути здійснена протягом регламентного часу (за замовчуванням — 2 години для онлайн-платежів або у погоджений термін для готівкових візитів)."
                 ]
             },
             {
@@ -153,7 +153,7 @@ const termsData: Record<string, TermsContent> = {
                 paragraphs: [
                     "2.1 Заявка формируется Клиентом на Сайте или через официального подтвержденного менеджера Telegram (@lama_cash_manager).",
                     "2.2 Клиент обязуется указывать корректные реквизиты получения средств, действующий контактный Telegram-аккаунт и сверять стандарты блокчейн-сетей (TRC20, ERC20, BEP20, Polygon и др.).",
-                    "2.3 Оплата должна быть произведена Клиентом в течение срока действия заявки (30 минут для безналичных и криптовалютных направлений или в согласованный временной слот для наличных визитов)."
+                    "2.3 Оплата должна быть произведена Клиентом в течение срока действия заявки (2 часа для безналичных и криптовалютных направлений или в согласованный временной слот для наличных визитов)."
                 ]
             },
             {
@@ -212,7 +212,7 @@ const termsData: Record<string, TermsContent> = {
                 paragraphs: [
                     "2.1 The Customer creates an exchange request via the website calculator or through an official verified Telegram manager (@lama_cash_manager).",
                     "2.2 The Customer is strictly responsible for providing accurate destination payment details, destination blockchain network standards (TRC20, ERC20, BEP20, etc.), and a valid Telegram handle.",
-                    "2.3 Payments must be fulfilled within the designated settlement window (30 minutes for automated directions or scheduled appointment slot for cash fulfillment)."
+                    "2.3 Payments must be fulfilled within the designated settlement window (2 hours for automated directions or scheduled appointment slot for cash fulfillment)."
                 ]
             },
             {

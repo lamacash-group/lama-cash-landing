@@ -51,14 +51,14 @@ test("manual order: neither deposit address nor fiat requisites were issued", ()
   assert.equal(isManualOrder({ deposit: null, requisite: { account: "@wise" } }), false);
 });
 
-test("rate lock lasts 30 minutes; overdue only while awaiting payment", () => {
+test("rate lock lasts 2 hours; overdue only while awaiting payment", () => {
   const created = new Date("2026-11-28T10:00:00Z");
   const expires = orderExpiresAt(created);
-  assert.equal(ORDER_TTL_MINUTES, 30);
-  assert.equal(expires.toISOString(), "2026-11-28T10:30:00.000Z");
-  assert.equal(isOverdue("AWAITING_PAYMENT", expires, new Date("2026-11-28T10:29:59Z")), false);
-  assert.equal(isOverdue("AWAITING_PAYMENT", expires, new Date("2026-11-28T10:30:00Z")), true);
-  assert.equal(isOverdue("PAYMENT_CHECK", expires, new Date("2026-11-28T11:00:00Z")), false);
+  assert.equal(ORDER_TTL_MINUTES, 120);
+  assert.equal(expires.toISOString(), "2026-11-28T12:00:00.000Z");
+  assert.equal(isOverdue("AWAITING_PAYMENT", expires, new Date("2026-11-28T11:59:59Z")), false);
+  assert.equal(isOverdue("AWAITING_PAYMENT", expires, new Date("2026-11-28T12:00:00Z")), true);
+  assert.equal(isOverdue("PAYMENT_CHECK", expires, new Date("2026-11-28T13:00:00Z")), false);
 });
 
 test("client actions: pay only before expiry, cancel only before reporting payment", () => {
