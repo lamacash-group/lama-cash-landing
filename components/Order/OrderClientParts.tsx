@@ -31,9 +31,12 @@ export function CopyButton({value, label, copiedLabel}: { value: string; label: 
 
 function formatLeft(ms: number): string {
     const total = Math.max(0, Math.floor(ms / 1000));
-    const m = Math.floor(total / 60);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
     const s = total % 60;
-    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    const mmss = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    // Срок больше часа (ORDER_TTL_MINUTES = 120): «1:59:59», а не «119:59»
+    return h > 0 ? `${h}:${mmss}` : mmss;
 }
 
 /**
@@ -77,8 +80,8 @@ export function Countdown({expiresAt, totalMinutes, label}: { expiresAt: string;
                     strokeDasharray={circumference} strokeDashoffset={circumference * (1 - share)}
                     transform="rotate(-90 32 32)"
                 />
-                <text x="32" y="36" textAnchor="middle" className="fill-[#171717] text-[12px] font-bold tabular-nums">
-                    {now === null ? "--:--" : formatLeft(left)}
+                <text x="32" y="36" textAnchor="middle" className={`fill-[#171717] font-bold tabular-nums ${left >= 3_600_000 ? "text-[10px]" : "text-[12px]"}`}>
+                    {now === null ? (totalMinutes >= 60 ? "-:--:--" : "--:--") : formatLeft(left)}
                 </text>
             </svg>
         </div>
