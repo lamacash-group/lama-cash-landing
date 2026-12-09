@@ -1,8 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from 'next-intl/plugin';
 
-// Туннели (ngrok, cloudflared) для локальной разработки: без них dev-сервер не отдаёт JS чужому домену,
-// страницы не гидрируются, и формы уходят без JavaScript. Хост без https:// и порта, через запятую.
 const devTunnelHosts = (process.env.DEV_ALLOWED_ORIGINS ?? '')
     .split(',')
     .map((host) => host.trim().replace(/^https?:\/\//, '').replace(/[:/].*$/, ''))
