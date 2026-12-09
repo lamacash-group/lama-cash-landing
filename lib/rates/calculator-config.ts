@@ -9,6 +9,7 @@ import {
   type BaseCategoriesConfig,
   type AssetCategory,
 } from "@/lib/rates/fee-calculator";
+import { sortCitiesForDisplay } from "@/lib/rates/location-names";
 
 export type { CalculatorConfig } from "@/lib/rates/calculator-types";
 
@@ -85,7 +86,6 @@ export async function getCalculatorConfig(): Promise<CalculatorConfig> {
       db.calculatorCity.findMany({
         where: { isActive: true, country: { isActive: true } },
         include: { country: true },
-        orderBy: [{ country: { name: "asc" } }, { name: "asc" }],
       }),
       db.commissionRule.findMany({ where: { isActive: true }, orderBy: { updatedAt: "desc" } }),
       getCalculatorBaseCategories(),
@@ -111,10 +111,15 @@ export async function getCalculatorConfig(): Promise<CalculatorConfig> {
         reserve: currency.reserve?.toNumber() ?? null,
         feedParams: currency.feedParams,
       })),
-      locations: locations.map((location) => ({
+      locations: sortCitiesForDisplay(locations.map((l) => ({ ...l, countryName: l.country.name }))).map((location) => ({
         id: location.id,
         city: location.name,
+        cityRu: location.nameRu ?? undefined,
+        cityEn: location.nameEn ?? undefined,
         country: location.country.name,
+        countryRu: location.country.nameRu ?? undefined,
+        countryEn: location.country.nameEn ?? undefined,
+        sortOrder: location.sortOrder,
         countryId: location.countryId,
         countrySlug: location.country.slug,
         category: location.country.category as Location["category"],

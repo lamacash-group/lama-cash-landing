@@ -190,6 +190,21 @@
     "expand": "Read more",
     "collapse": "Show less"
   },
+  "LocationSelector": {
+    "title": "Choose a location",
+    "searchPlaceholder": "Search city",
+    "searchLabel": "Search city",
+    "notFound": "City not found. Message a manager on Telegram: the payout may still be arranged.",
+    "back": "Back",
+    "calculate": "Calculate",
+    "categories": {
+      "all": "All",
+      "ukraine": "Ukraine",
+      "eu": "EU countries",
+      "usa": "USA",
+      "asia": "Asia"
+    }
+  },
   "CashTransfer": {
     "breadcrumb": "Cash transfers",
     "badge": "Within Ukraine from $1,000 • Abroad from $10,000",

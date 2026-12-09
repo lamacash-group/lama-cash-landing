@@ -27,6 +27,13 @@ export interface Location {
   iconPath?: string;
   /** Код города Obmify/BestChange: KIEV, ODESSA. */
   exchangeCode?: string;
+  /** Названия для /ru и /en; city и country остаются украинскими (их хранит заявка). См. lib/rates/location-names.ts. */
+  cityRu?: string;
+  cityEn?: string;
+  countryRu?: string;
+  countryEn?: string;
+  /** Порядок в списке (меньше — выше), при равном по алфавиту на языке страницы. */
+  sortOrder?: number;
 }
 
 export const currencies: Currency[] = [

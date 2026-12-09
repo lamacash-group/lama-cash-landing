@@ -64,6 +64,7 @@ export function AdminNavbar({user, pendingPayouts = 0, paymentsToReview = 0}: Ad
                     </Link>
                     <Link href="/admin/payment-requisites" className="text-sm text-neutral-300 hover:text-white">Реквизиты</Link>
                     <Link href="/admin/calculator" className="text-sm text-neutral-300 hover:text-white">Комиссии</Link>
+                    <Link href="/admin/cities" className="text-sm text-neutral-300 hover:text-white">Города</Link>
                     {user.role === "FOUNDER" && <>
                         <Link href="/admin/settings"
                               className="text-sm text-neutral-300 hover:text-white">Настройки</Link>

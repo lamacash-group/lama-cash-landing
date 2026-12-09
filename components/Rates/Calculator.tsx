@@ -8,6 +8,7 @@ import type {CalculatorConfig, CalculatorCurrencyData, CalculatorLocationData} f
 import {calculateExchangeWithFee} from "@/lib/rates/fee-calculator";
 import {convertAmountKeepingUsd, currencyLabel, findCurrencyByCode, rateKeyOf} from "@/lib/rates/currency-codes";
 import {checkAmountLimits, effectiveRate, resolvePairLimits, roundLimit} from "@/lib/rates/limits";
+import {localizedCityName, localizedCountryName, normalizeLocationText} from "@/lib/rates/location-names";
 import {Link, useRouter} from "@/app/i18n/navigation";
 import {useLocale} from "next-intl";
 import {chainOf, type AssetCategory} from "@/lib/requests/order-flow";
@@ -65,11 +66,12 @@ function formatLimit(value: number): string {
 
 function findLocation(cityName: string | undefined, locations: CalculatorLocationData[]): CalculatorLocationData | undefined {
     if (!cityName) return undefined;
-    const clean = cityName.toLowerCase().trim();
-    return locations.find((l) => {
-        const city = l.city.toLowerCase();
-        return city === clean || clean.includes(city) || city.includes(clean);
-    });
+    const clean = normalizeLocationText(cityName);
+    // Страница города может передать название на любом языке: «Киев», «Kyiv», «Київ»
+    const names = (l: CalculatorLocationData) =>
+        [l.city, l.cityRu, l.cityEn].filter((n): n is string => Boolean(n)).map(normalizeLocationText);
+    return locations.find((l) => names(l).includes(clean))
+        ?? locations.find((l) => names(l).some((name) => clean.includes(name) || name.includes(clean)));
 }
 
 const uiTexts = {
@@ -510,7 +512,7 @@ function CalculatorWidget({
             giveCategory,
             getCategory,
             giveChain,
-            city: `${location.city}, ${location.country}`,
+            city: `${localizedCityName(location, locale)}, ${localizedCountryName(location, locale)}`,
             telegram: normalizedTelegram,
             phone: cleanPhone,
             email: email.trim(),
@@ -737,7 +739,7 @@ function CalculatorWidget({
                         onClick={() => setIsLocationSelectorOpen(true)}
                         className="w-full px-4 py-3 cursor-pointer md:h-15 max-md:h-16.5 md:border md:border-gray-300 md:rounded-xl max-md:border max-md:border-gray-500 max-md:rounded-[10px] flex items-center justify-between font-semibold text-[#171717]"
                     >
-                        <span>{location.country}, {location.city}</span>
+                        <span>{localizedCountryName(location, locale)}, {localizedCityName(location, locale)}</span>
                         <span className="text-gray-400">▼</span>
                     </button>
                 </div>
@@ -747,7 +749,7 @@ function CalculatorWidget({
                     giveCategory={giveCategory}
                     getCategory={getCategory}
                     getChain={getChain}
-                    city={location.city}
+                    city={localizedCityName(location, locale)}
                     values={payout}
                     errors={payoutErrors}
                     onChange={(patch) => {
