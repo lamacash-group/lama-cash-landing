@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+  applyWestWalletMinDeposits,
   createCalculatorCurrency,
   updateCityExchangeCode,
   updateCurrencySettings,
@@ -31,12 +32,17 @@ type RowState = {
 
 const categoryLabels: Record<string, string> = { CRYPTO: "Крипта", CASH: "Наличные", PAYMENT: "Платёжка" };
 
+/** В БД минимум ниже депозита WestWallet (или пуст): в форме сразу подставлен минимум WestWallet, его нужно сохранить. */
+function belowDepositFloor(c: AdminCurrency): boolean {
+  return c.minDeposit !== null && (c.minAmount === null || c.minAmount < c.minDeposit);
+}
+
 function toRow(c: AdminCurrency): RowState {
   return {
     rateTicker: c.rateTicker ?? "",
     network: c.network ?? "",
     exchangeCode: c.exchangeCode ?? "",
-    minAmount: c.minAmount?.toString() ?? "",
+    minAmount: (belowDepositFloor(c) ? c.minDeposit : c.minAmount)?.toString() ?? "",
     maxAmount: c.maxAmount?.toString() ?? "",
     reserve: c.reserve?.toString() ?? "",
     feedParams: sanitizeFeedParams(c.feedParams),
@@ -86,7 +92,7 @@ export function CurrencySettingsManagement({
 
   // Валюта, добавленная после монтирования, ещё не имеет строки в state: берём значения из props
   const rowOf = (c: AdminCurrency) => rows[c.id] ?? toRow(c);
-  const isDirty = (c: AdminCurrency) => JSON.stringify(rowOf(c)) !== JSON.stringify(toRow(c));
+  const isDirty = (c: AdminCurrency) => belowDepositFloor(c) || JSON.stringify(rowOf(c)) !== JSON.stringify(toRow(c));
   const patchRow = (c: AdminCurrency, patch: Partial<RowState>) =>
     setRows((prev) => ({ ...prev, [c.id]: { ...(prev[c.id] ?? toRow(c)), ...patch } }));
 
@@ -97,6 +103,13 @@ export function CurrencySettingsManagement({
     const reserve = amountOrNull(row.reserve);
     if (minAmount === undefined || maxAmount === undefined || reserve === undefined) {
       toast.error(`${c.ticker}: мин, макс и резерв должны быть неотрицательными числами или пустыми`);
+      return;
+    }
+    // minDeposit посчитан по сохранённым тикеру курса и сети. Если их меняют, минимум WestWallet может стать
+    // другим: тогда решает сервер, он считает по новым значениям.
+    const sameMapping = textOrNull(row.rateTicker) === c.rateTicker && textOrNull(row.network) === c.network;
+    if (sameMapping && c.minDeposit !== null && (minAmount === null || minAmount < c.minDeposit)) {
+      toast.error(`${c.ticker}: минимум не может быть меньше минимального депозита WestWallet (${c.minDeposit})`);
       return;
     }
     setBusy(`currency-${c.id}`);
@@ -117,6 +130,28 @@ export function CurrencySettingsManagement({
         return;
       }
       toast.success(`${c.ticker}: настройки сохранены`);
+      router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function applyMinDeposits() {
+    setBusy("min-deposits");
+    try {
+      const result = await applyWestWalletMinDeposits();
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      if (result.changed.length) toast.success(`Минимумы обновлены: ${result.changed.map((x) => `${x.ticker} → ${x.minAmount}`).join(", ")}`);
+      if (result.conflicts.length) {
+        toast.error(`Не изменены, максимум меньше минимума WestWallet: ${result.conflicts.join(", ")}. Поднимите максимум вручную.`);
+      }
+      if (!result.changed.length && !result.conflicts.length) toast.success("Все минимумы уже не ниже WestWallet");
+      // Сбрасываем только обновлённые строки: несохранённые правки в остальных остаются
+      const changedIds = new Set(result.changed.map((x) => x.id));
+      setRows((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !changedIds.has(id))));
       router.refresh();
     } finally {
       setBusy(null);
@@ -172,12 +207,26 @@ export function CurrencySettingsManagement({
             <p className="text-xs text-neutral-400 mt-1 max-w-3xl">
               Мин и макс задаются в единицах валюты и действуют на обе стороны: и на сумму «Отдаю», и на сумму «Получаю».
               Резерв ограничивает, сколько этой валюты клиент может получить. Пустое поле означает «без ограничения».
+              Для крипты минимум не может быть ниже минимального депозита WestWallet (подпись «WestWallet ≥ …» под полем):
+              меньший платёж процессинг не зачислит, и сайт всё равно применяет этот минимум.
               Калькулятор /rates и сервер проверяют лимиты одной функцией. В XML-фид попадают только валюты с кодом Obmify.
               Метки фида: <span className="text-neutral-300">manual</span> ставится всегда, остальные добавляются к направлениям с этой валютой
               (cardverify только когда валюту отдают, delivery только когда получают).
             </p>
           </div>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            {currencies.some(belowDepositFloor) && (
+              <Button
+                size="sm"
+                disabled={busy === "min-deposits"}
+                onClick={applyMinDeposits}
+                className="h-8 bg-amber-500/90 hover:bg-amber-500 text-black text-xs"
+                title="Поднять минимум до минимального депозита WestWallet у всех валют, где он ниже или пуст"
+              >
+                {busy === "min-deposits" && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+                Применить минимумы WestWallet
+              </Button>
+            )}
             <a href="/export/rates.xml" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-[#41B4F2] hover:underline">
               rates.xml <ExternalLink className="h-3 w-3" />
             </a>
@@ -224,6 +273,15 @@ export function CurrencySettingsManagement({
                       </td>
                       <td className="p-2 min-w-24">
                         <Input className={cellInput} inputMode="decimal" value={row.minAmount} placeholder="∞" onChange={(e) => patchRow(c, { minAmount: e.target.value })} />
+                        {c.minDeposit !== null && (
+                          <div
+                            className={`mt-1 text-[10px] whitespace-nowrap ${belowDepositFloor(c) ? "text-amber-400" : "text-neutral-500"}`}
+                            title="Минимальный депозит WestWallet: меньший платёж процессинг не зачислит"
+                          >
+                            WestWallet ≥ {c.minDeposit}
+                            {belowDepositFloor(c) && " · сохраните"}
+                          </div>
+                        )}
                       </td>
                       <td className="p-2 min-w-24">
                         <Input className={cellInput} inputMode="decimal" value={row.maxAmount} placeholder="∞" onChange={(e) => patchRow(c, { maxAmount: e.target.value })} />

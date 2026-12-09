@@ -12,6 +12,7 @@
 import { LiveWestWalletClient } from "../lib/payments/westwallet/api";
 import { resolveWestWalletConfig } from "../lib/payments/westwallet/config";
 import { DEFAULT_WESTWALLET_TICKERS } from "../lib/payments/westwallet/currencies";
+import { WESTWALLET_MIN_RECEIVE } from "../lib/payments/westwallet/min-deposit";
 import { describeWestWalletError } from "../lib/payments/westwallet/types";
 
 async function main() {
@@ -36,6 +37,17 @@ async function main() {
     console.table(currencies.map((c) => ({ tickers: c.tickers.join(","), name: c.name, minReceive: c.minReceive, destTag: c.requireDestTag, receive: c.receiveActive })));
     console.log("\nНаша таблица тикеров (lib/payments/westwallet/currencies.ts):");
     console.table(Object.entries(DEFAULT_WESTWALLET_TICKERS).map(([key, ticker]) => ({ key, ticker, accepted: active.has(ticker) })));
+    const minMismatches = currencies.filter((c) => c.receiveActive).flatMap((c) =>
+      c.tickers
+        .filter((t) => c.minReceive !== null && Number(WESTWALLET_MIN_RECEIVE[t.toUpperCase()]) !== Number(c.minReceive))
+        .map((t) => ({ ticker: t, api: c.minReceive, ours: WESTWALLET_MIN_RECEIVE[t.toUpperCase()] ?? "нет" })),
+    );
+    if (minMismatches.length) {
+      console.log("\n⚠ min_receive расходится с WESTWALLET_MIN_RECEIVE (lib/payments/westwallet/min-deposit.ts), обновите таблицу:");
+      console.table(minMismatches);
+    } else {
+      console.log("\nmin_receive совпадает с WESTWALLET_MIN_RECEIVE (lib/payments/westwallet/min-deposit.ts).");
+    }
     if (currencies[0]) console.log("\nСырой первый элемент:", JSON.stringify(currencies[0].raw, null, 2));
   } else if (command === "transactions") {
     const list = await client.listTransactions({ type: "receive", order: "desc", limit: 10 });

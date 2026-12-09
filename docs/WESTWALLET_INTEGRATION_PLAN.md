@@ -3,6 +3,7 @@
 Дата решения: 29.11.2026. Документ — входные данные для реализации.
 
 > **Статус (29.11.2026): реализовано**, кроме AMLBot/GetBlock (позже). Карта файлов: `docs/ADMIN_CRM_FILES.md` §2.12. Отличия от плана:
+> - 09.12.2026: остаёмся на Vercel Hobby. Частую сверку вызывает cron-job.org, `vercel.json` — раз в сутки (запасной), см. §7.
 > - Расписание описано в `vercel.json` как `crons` (Cron Jobs), а не `schedules`: для path-target у Schedules в документации Vercel не описана передача `CRON_SECRET`, а у Cron Jobs заголовок `Authorization: Bearer ${CRON_SECRET}` задокументирован. Vercel обещает перенести Cron Jobs в Schedules сам; при ручной миграции проверить авторизацию.
 > - Подпись сверена с официальными SDK (`westwallet-js-api/lib/client.js`, `westwallet-python-api/westwallet_api/client.py`): `hex(HMAC-SHA256(private, timestamp + JSON))`, пустые параметры → только timestamp. Формат ответов `currencies_data` и `wallet/transactions` в SDK не описан: разбор защитный (массив или `result`), до `live` прогнать `npm run westwallet:check` dev-ключом.
 > - Тикеры (`USDTTRC`, `USDTERC`, `USDTBEP`, `USDTTON`, `USDTSOL`…) взяты из плана и не подтверждены API: `westwallet:check` и блок WestWallet в `/admin/deposit-addresses` показывают, какие реально принимаются; расхождения правятся `WESTWALLET_CURRENCY_MAP` без кода.
@@ -13,9 +14,9 @@
 | Вопрос | Решение | Почему |
 |---|---|---|
 | Процессинг | **WestWallet** | 0% комиссии на входящие, API генерации адресов, IPN, есть обмен и XML-курсы. Альтернативы (Heleket/Cryptomus ~0.4%+, NOWPayments 0.5–1%) берут % с оборота. Свой xpub-кошелёк — позже, через тот же `DepositAddressProvider`. |
-| Хостинг сайта | **Vercel Pro** | Hobby запрещает коммерческое использование и не даёт частых расписаний. |
-| Запуск по расписанию | **Vercel Schedules** (замена Cron Jobs, beta), path-target, раз в 1–2 мин | На Pro — каждую минуту с jitter 1 мин. Cron Jobs помечены legacy. |
-| Белый список IP у ключа WestWallet | Обязателен (пустым не сохраняется) → **свой VPS-прокси на Hetzner** (CPX02, Германия, ~€6.49/мес) | Vercel Static IPs = $100/мес/проект + трафик. Исходящие запросы к WestWallet идут через HTTP(S)-прокси на VPS; его IP в белом списке. |
+| Хостинг сайта | **Vercel Hobby** (решение 09.12.2026; изначально планировался Pro) | Pro ($20/мес) нужен был ради частого Cron. Сверку вызывает cron-job.org, поэтому Pro не обязателен. Формально Hobby — для некоммерческих проектов: при росте перейти на Pro. |
+| Запуск по расписанию | **cron-job.org раз в 2 минуты** + запасной Vercel Cron раз в сутки (`vercel.json`) | На Hobby Vercel Cron чаще раза в сутки валит деплой. Сверка — страховка: основной путь — IPN, плюс ленивая проверка со страницы заявки. Настройка — §7. |
+| Белый список IP у ключа WestWallet | Обязателен (пустым не сохраняется) → **свой VPS-прокси** (сейчас Vultr, Амстердам, IP `209.250.242.93`, tinyproxy с паролем и фильтром на `api.westwallet.io`) | Vercel Static IPs = $100/мес/проект + трафик. Исходящие запросы к WestWallet идут через HTTP(S)-прокси на VPS; его IP в белом списке. |
 | Ключи WestWallet | Ключ сайта: только «генерировать адреса» + «проверять статус транзакции», белый список = IP VPS. Ключ разработки: те же права, белый список = домашний IP. Ключа с правом «отправлять средства» на сайте нет, выводы — вручную в кабинете. | Утечка ключа сайта не даёт вывести деньги. |
 | Безопасность | Ключ со скриншота от 25.11.2026 скомпрометирован (засвечен в чате) — **удалить и пересоздать**. | |
 
@@ -146,11 +147,22 @@ SITE_URL=                       # для ipn_url (если уже есть ан�
 5. Лимит `too_much_addresses_per_day` — точное число?
 6. Есть ли тестовый режим / песочница?
 
-## 7. Чеклист запуска (позже, когда заказчик оплатит)
+## 7. Чеклист запуска
+
+Локальный live-тест пройден 08.12.2026: IPN доставляется с `45.155.121.88`, pending → completed → `PAYMENT_CHECK` (заявка #1022, 3 USDT BEP-20), ленивая проверка — заявка #1020.
 
 1. Удалить засвеченный ключ WestWallet; создать ключ сайта и dev-ключ с минимальными правами.
-2. Vercel → Pro.
-3. Hetzner: CPX02, Нюрнберг/Фалькенштайн, Ubuntu 24.04; вход только по SSH-ключу; Hetzner Firewall (SSH + порт прокси); прокси (tinyproxy/3proxy/squid) **с логином и паролем** (у Vercel исходящие IP динамические, ограничить по IP источника нельзя); разрешить CONNECT только на `api.westwallet.io:443`; автообновления безопасности.
-4. IP VPS → белый список ключа сайта.
-5. Env в Vercel (Production), `WESTWALLET_MODE=live`.
-6. Деплой; проверить расписание в дашборде Schedules; тестовый платёж 1 USDT.
+2. VPS-прокси: сделан (Vultr, Ubuntu 26.04 LTS, вход по SSH-ключу, `ufw`: SSH + 31288, tinyproxy с `BasicAuth`, `ConnectPort 443`, фильтр `^api\.westwallet\.io$`, разрешение в AppArmor `/etc/apparmor.d/local/tinyproxy`). Пароль прокси засвечивался в чате — сменить перед продом.
+3. IP VPS → белый список ключа сайта.
+4. Прод-пул: отдельная база Neon для прода **или** выключить в `/admin/deposit-addresses` все адреса, сгенерированные при разработке (в них зашит IPN на туннель).
+5. Env в Vercel (Production): `WESTWALLET_MODE=live`, ключи, `WESTWALLET_PROXY_URL`, **новый** `WESTWALLET_IPN_SECRET`, `SITE_URL=https://lama-cash.com`, `CRON_SECRET` (≥ 32 символов). `DEV_ALLOWED_ORIGINS` в проде не нужен.
+6. Деплой; пополнить пул в `/admin/deposit-addresses`.
+7. cron-job.org (бесплатно, регистрация по email) → Create cronjob:
+   - URL: `https://lama-cash.com/api/cron/westwallet-sync`;
+   - Schedule: every 2 minutes;
+   - Advanced → Request method `GET`; Headers: `Authorization` = `Bearer <CRON_SECRET>`; Timeout — максимальный;
+   - Notifications: on failure (после 1–3 неудач) и on success after failure. 502 = нет связи с WestWallet (прокси, ключ, белый список), 401 = неверный `CRON_SECRET`.
+   - Проверить кнопкой Test run: ответ 200 с JSON `sync`.
+8. Тестовый платёж 3 USDT BEP-20 на проде.
+
+Если перейти на Vercel Pro: в `vercel.json` поставить `*/2 * * * *` и отключить задачу в cron-job.org (двойной запуск безопасен, но лишний).

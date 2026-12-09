@@ -1,5 +1,6 @@
 import { CalculatorManagement } from "@/components/admin/calculator-management";
 import { requirePageStaff } from "@/lib/auth/require-staff";
+import { minDepositFor } from "@/lib/payments/westwallet/client";
 import { getCalculatorAdminData } from "@/lib/rates/calculator-config";
 import type { CalculatorAdminData } from "@/lib/rates/calculator-types";
 
@@ -23,6 +24,7 @@ export default async function AdminCalculatorPage() {
       maxAmount: currency.maxAmount?.toNumber() ?? null,
       reserve: currency.reserve?.toNumber() ?? null,
       feedParams: currency.feedParams,
+      minDeposit: minDepositFor(currency),
     })),
     countries: raw.countries.map(({ id, name, isActive }) => ({ id, name, isActive })),
     cities: raw.cities.map(({ id, name, countryId, exchangeCode, isActive, country }) => ({

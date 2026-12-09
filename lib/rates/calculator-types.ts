@@ -35,6 +35,8 @@ export type CalculatorAdminData = {
     maxAmount: number | null;
     reserve: number | null;
     feedParams: string[];
+    /** Минимальный депозит WestWallet: ниже него минимум валюты поставить нельзя. null — не ограничено. */
+    minDeposit: number | null;
   }>;
   countries: Array<{ id: string; name: string; isActive: boolean }>;
   cities: Array<{

@@ -159,7 +159,8 @@ export function LoginForm({ initialError, initialReason, callbackUrl, isGoogleCo
         </div>
 
         {/* Password Credentials Form */}
-        <form onSubmit={handleCredentialsSubmit} className="space-y-4">
+        {/* method="post": если JS не загрузился, браузер отправит форму сам; GET положил бы пароль в URL и логи */}
+        <form method="post" onSubmit={handleCredentialsSubmit} className="space-y-4">
           <div className="space-y-2">
             <label
               htmlFor="email"

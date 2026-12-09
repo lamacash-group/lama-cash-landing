@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { calculateExchangeWithFee } from "@/lib/rates/fee-calculator";
 import { getCalculatorBaseCategories } from "@/lib/rates/calculator-config";
 import { rateKeyOf } from "@/lib/rates/currency-codes";
+import { minDepositFor } from "@/lib/payments/westwallet/client";
+import { applyMinDepositFloor, type MinDepositCurrency } from "@/lib/payments/westwallet/min-deposit";
 import {
   checkAmountLimits,
   effectiveRate,
@@ -330,9 +332,12 @@ export async function getRateSnapshot(
 
 type DecimalLike = { toNumber(): number } | null;
 
-function decimalLimits(record?: { minAmount: DecimalLike; maxAmount: DecimalLike; reserve: DecimalLike } | null): CurrencyLimits {
+function decimalLimits(
+  record?: (MinDepositCurrency & { minAmount: DecimalLike; maxAmount: DecimalLike; reserve: DecimalLike }) | null,
+): CurrencyLimits {
   return {
-    minAmount: record?.minAmount?.toNumber() ?? null,
+    // Не ниже минимального депозита WestWallet: меньший платёж процессинг не зачислит
+    minAmount: applyMinDepositFloor(record?.minAmount?.toNumber() ?? null, record ? minDepositFor(record) : null),
     maxAmount: record?.maxAmount?.toNumber() ?? null,
     reserve: record?.reserve?.toNumber() ?? null,
   };

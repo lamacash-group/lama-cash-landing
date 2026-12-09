@@ -1,6 +1,8 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import { minDepositFor } from "@/lib/payments/westwallet/client";
+import { applyMinDepositFloor } from "@/lib/payments/westwallet/min-deposit";
 import { currencies as fallbackCurrencies, locations as fallbackLocations } from "@/lib/data/calculator-mocks";
 import type { CalculatorConfig } from "@/lib/rates/calculator-types";
 import type { Currency, Location } from "@/lib/data/calculator-mocks";
@@ -106,7 +108,8 @@ export async function getCalculatorConfig(): Promise<CalculatorConfig> {
         rateTicker: currency.rateTicker ?? undefined,
         network: currency.network ?? undefined,
         exchangeCode: currency.exchangeCode ?? undefined,
-        minAmount: currency.minAmount?.toNumber() ?? null,
+        // Не ниже минимального депозита WestWallet, даже если в БД стоит меньше или пусто
+        minAmount: applyMinDepositFloor(currency.minAmount?.toNumber() ?? null, minDepositFor(currency)),
         maxAmount: currency.maxAmount?.toNumber() ?? null,
         reserve: currency.reserve?.toNumber() ?? null,
         feedParams: currency.feedParams,

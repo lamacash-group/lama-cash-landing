@@ -16,6 +16,8 @@ import {
   cityCodeSchema,
 } from "@/lib/validation/calculator";
 import { formatActionError, isRedirectError } from "@/lib/auth/action-utils";
+import { minDepositFor } from "@/lib/payments/westwallet/client";
+import { minDepositViolation } from "@/lib/payments/westwallet/min-deposit";
 
 function refreshCalculator() {
   for (const locale of ["uk", "ru", "en"]) {
@@ -378,6 +380,16 @@ export async function updateCurrencySettings(rawInput: unknown) {
     const current = await db.calculatorCurrency.findUnique({ where: { id: input.currencyId } });
     if (!current) throw new Error("Валюта не найдена.");
 
+    // Тикер WestWallet зависит от новых тикера курса и сети, поэтому минимум считаем по введённым значениям
+    const depositFloor = minDepositFor({
+      ticker: current.ticker,
+      rateTicker: input.rateTicker,
+      network: input.network,
+      assetCategory: current.assetCategory,
+    });
+    const floorError = minDepositViolation(input, depositFloor, current.ticker);
+    if (floorError) return { ok: false as const, error: floorError };
+
     const updated = await db.calculatorCurrency.update({
       where: { id: input.currencyId },
       data: {
@@ -408,6 +420,51 @@ export async function updateCurrencySettings(rawInput: unknown) {
       return { ok: false as const, error: "Такой код Obmify уже занят другой валютой." };
     }
     return { ok: false as const, error: formatActionError(error, "Не удалось сохранить настройки валюты.") };
+  }
+}
+
+/**
+ * Поднимает минимум валют до минимального депозита WestWallet там, где в БД меньше или пусто.
+ * Сайт и так применяет этот минимум на лету; действие записывает его в БД, чтобы админка и аудит совпадали.
+ */
+export async function applyWestWalletMinDeposits() {
+  try {
+    const staff = await requireStaff();
+    const currencies = await db.calculatorCurrency.findMany({ where: { assetCategory: "CRYPTO" } });
+
+    const changed: Array<{ id: string; ticker: string; minAmount: number }> = [];
+    const conflicts: string[] = [];
+    for (const current of currencies) {
+      const floor = minDepositFor(current);
+      const min = current.minAmount?.toNumber() ?? null;
+      if (floor === null || (min !== null && min >= floor)) continue;
+      // Минимум выше максимума закрыл бы направление целиком: такие валюты админ правит руками
+      const max = current.maxAmount?.toNumber() ?? null;
+      if (max !== null && max < floor) {
+        conflicts.push(`${current.ticker} (макс ${max} < ${floor})`);
+        continue;
+      }
+
+      const updated = await db.calculatorCurrency.update({
+        where: { id: current.id },
+        data: { minAmount: nullableDecimal(floor) },
+      });
+      await writeAudit({
+        actorUserId: staff.id,
+        action: "CURRENCY_SETTINGS_UPDATED",
+        entityType: "CalculatorCurrency",
+        entityId: updated.id,
+        before: currencyAuditView(current),
+        after: { ...currencyAuditView(updated), reason: "westwallet_min_deposit" },
+      });
+      changed.push({ id: current.id, ticker: current.ticker, minAmount: floor });
+    }
+
+    if (changed.length) refreshCalculator();
+    return { ok: true as const, changed, conflicts };
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+    return { ok: false as const, error: formatActionError(error, "Не удалось применить минимумы WestWallet.") };
   }
 }
 

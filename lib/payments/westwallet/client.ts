@@ -6,6 +6,7 @@ import { LiveWestWalletClient } from "./api";
 import { resolveWestWalletConfig, type WestWalletConfig } from "./config";
 import { MockWestWalletClient } from "./mock";
 import { westWalletTickerFor } from "./currencies";
+import { westWalletMinDeposit, type MinDepositCurrency } from "./min-deposit";
 import type { WestWalletClient, WestWalletProvider } from "./types";
 
 let cachedConfig: WestWalletConfig | undefined;
@@ -58,4 +59,9 @@ export function sourceOfProvider(provider: WestWalletProvider): DepositAddressSo
 
 export function tickerFor(asset: string, chain: string): string | null {
   return westWalletTickerFor(asset, chain, getWestWalletConfig().currencyOverrides);
+}
+
+/** Минимальный депозит WestWallet для валюты калькулятора (с учётом WESTWALLET_CURRENCY_MAP). */
+export function minDepositFor(currency: MinDepositCurrency): number | null {
+  return westWalletMinDeposit(currency, getWestWalletConfig().currencyOverrides);
 }
