@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { exchangeSeoPages, homeSeoPage, type SeoLocale, type SeoPage } from "@/content/seo";
+import { cashTransferSeoPage, exchangeSeoPages, homeSeoPage, type SeoLocale, type SeoPage } from "@/content/seo";
 import { prepareSeoHtml } from "@/content/seo/prepare-html";
 import { getAllExchangeSlugs } from "@/config/exchange-directions";
 
 const LOCALES: SeoLocale[] = ["uk", "ru", "en"];
 const pages: Array<[string, SeoPage]> = [
   ["home", homeSeoPage],
+  ["cash-transfer", cashTransferSeoPage],
   ...Object.entries(exchangeSeoPages).map(([slug, page]): [string, SeoPage] => [`exchange/${slug}`, page]),
 ];
 

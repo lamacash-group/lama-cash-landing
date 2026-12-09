@@ -190,6 +190,15 @@
     "expand": "Read more",
     "collapse": "Show less"
   },
+  "CashTransfer": {
+    "breadcrumb": "Cash transfers",
+    "badge": "Within Ukraine from $1,000 • Abroad from $10,000",
+    "chipUkraine": "Ukraine ~30 min",
+    "chipAbroad": "Abroad 1–2 hours",
+    "chipCities": "21 cities in Ukraine",
+    "guideEyebrow": "Cash transfer guide",
+    "safetyCardText": "Do not hand over money until the manager confirms the request, and always check the official username."
+  },
   "ManagerCheckBanner": {
     "title": "WRITING TO A\nLAMA CASH MANAGER?",
     "subtitle": "make sure they are real",

@@ -26,6 +26,8 @@ export interface ExchangeDirectionConfig {
   minAmount: number;
   reserve: string;
   speed: string;
+  /** false: страница /exchange/[slug] есть, но в сетке направлений на главной её нет. */
+  showInDirections?: boolean;
   badge: Record<string, string>;
   h1: Record<string, string>;
   description: Record<string, string>;
@@ -997,6 +999,138 @@ export const exchangeDirections: Record<string, ExchangeDirectionConfig> = {
           uk: "Кошти надходять на ваш баланс протягом 2–4 годин.",
           ru: "Деньги зачисляются на ваш счет в течение 2–4 часов.",
           en: "Funds appear on your personal Revolut balance within 2–4 hours.",
+        },
+      },
+    ],
+    benefits: commonBenefits,
+  },
+
+  // SEO-страницы пополнения из ТЗ (№6, №7). Тексты, H1, FAQ и мета — в content/seo.
+  // В сетку направлений на главной не попадают: она рассчитана на 4×2 карточки,
+  // а пара USDT → REVOLUT там уже есть (usdt-to-revolut).
+  revolut: {
+    slug: "revolut",
+    giveCurrency: "USDT",
+    receiveCurrency: "REVOLUT",
+    defaultRate: 0.99,
+    minAmount: 300,
+    reserve: "150 000+ EUR",
+    speed: "2–4 години",
+    showInDirections: false,
+    badge: {
+      uk: "USDT від $300 • Готівка від $1 000",
+      ru: "USDT от $300 • Наличные от $1 000",
+      en: "USDT from $300 • Cash from $1,000",
+    },
+    h1: {
+      uk: "Поповнення Revolut",
+      ru: "Пополнение Revolut",
+      en: "Revolut Top-Up",
+    },
+    description: {
+      uk: "Поповнення Revolut у EUR або USD за USDT, гривні або готівку в 21 місті України. Від $300 в USDT і від $1 000 готівкою, зарахування за 2–4 години.",
+      ru: "Пополнение Revolut в EUR или USD за USDT, гривны или наличные в 21 городе Украины. От $300 в USDT и от $1 000 наличными, зачисление за 2–4 часа.",
+      en: "Top up Revolut in EUR or USD with USDT, hryvnias or cash in 21 cities of Ukraine. From $300 in USDT and $1,000 in cash, credited within 2–4 hours.",
+    },
+    steps: [
+      {
+        number: "01",
+        title: {uk: "Перевірте рахунок", ru: "Проверьте счет", en: "Check your account"},
+        text: {
+          uk: "Рахунок активний, потрібна валюта відкрита, реквізити для вхідних переказів доступні.",
+          ru: "Счет активен, нужная валюта открыта, реквизиты для входящих переводов доступны.",
+          en: "The account is active, the currency is open and incoming transfer details are available.",
+        },
+      },
+      {
+        number: "02",
+        title: {uk: "Отримайте розрахунок", ru: "Получите расчет", en: "Get a quote"},
+        text: {
+          uk: "Менеджер називає курс, суму до зарахування і строк. Курс діє 2 години.",
+          ru: "Менеджер называет курс, сумму к зачислению и срок. Курс действует 2 часа.",
+          en: "The manager names the rate, the amount to be credited and the timing. The rate is valid for 2 hours.",
+        },
+      },
+      {
+        number: "03",
+        title: {uk: "Передайте кошти", ru: "Передайте средства", en: "Hand over funds"},
+        text: {
+          uk: "USDT на адресу із заявки, гривні за реквізитами або готівка в касі.",
+          ru: "USDT на адрес из заявки, гривны по реквизитам или наличные в кассе.",
+          en: "USDT to the address from the request, hryvnias by bank details or cash at an office.",
+        },
+      },
+      {
+        number: "04",
+        title: {uk: "Зарахування", ru: "Зачисление", en: "Crediting"},
+        text: {
+          uk: "EUR або USD надходять на Revolut зазвичай за 2–4 години.",
+          ru: "EUR или USD поступают на Revolut обычно за 2–4 часа.",
+          en: "EUR or USD usually arrive in Revolut within 2–4 hours.",
+        },
+      },
+    ],
+    benefits: commonBenefits,
+  },
+  wise: {
+    slug: "wise",
+    giveCurrency: "USDT",
+    receiveCurrency: "WISE",
+    defaultRate: 0.99,
+    minAmount: 300,
+    reserve: "150 000+ EUR",
+    speed: "2–4 години",
+    showInDirections: false,
+    badge: {
+      uk: "USDT від $300 • Готівка від $1 000",
+      ru: "USDT от $300 • Наличные от $1 000",
+      en: "USDT from $300 • Cash from $1,000",
+    },
+    h1: {
+      uk: "Поповнення Wise",
+      ru: "Пополнение Wise",
+      en: "Wise Top-Up",
+    },
+    description: {
+      uk: "Поповнення Wise у EUR або USD за USDT, гривні або готівку в 21 місті України. Можливість зарахування перевіряємо до оплати, від $300 в USDT.",
+      ru: "Пополнение Wise в EUR или USD за USDT, гривны или наличные в 21 городе Украины. Возможность зачисления проверяем до оплаты, от $300 в USDT.",
+      en: "Top up Wise in EUR or USD with USDT, hryvnias or cash in 21 cities of Ukraine. We check that crediting is possible before payment, from $300 in USDT.",
+    },
+    steps: [
+      {
+        number: "01",
+        title: {uk: "Перевірте профіль", ru: "Проверьте профиль", en: "Check your profile"},
+        text: {
+          uk: "Профіль Wise верифікований, реквізити у валюті зарахування доступні.",
+          ru: "Профиль Wise верифицирован, реквизиты в валюте зачисления доступны.",
+          en: "Your Wise profile is verified and details in the crediting currency are available.",
+        },
+      },
+      {
+        number: "02",
+        title: {uk: "Отримайте розрахунок", ru: "Получите расчет", en: "Get a quote"},
+        text: {
+          uk: "Менеджер перевіряє можливість зарахування, називає курс і суму. Курс діє 2 години.",
+          ru: "Менеджер проверяет возможность зачисления, называет курс и сумму. Курс действует 2 часа.",
+          en: "The manager checks that crediting is possible and names the rate and amount. The rate is valid for 2 hours.",
+        },
+      },
+      {
+        number: "03",
+        title: {uk: "Передайте кошти", ru: "Передайте средства", en: "Hand over funds"},
+        text: {
+          uk: "USDT на адресу із заявки, гривні за реквізитами або готівка в касі.",
+          ru: "USDT на адрес из заявки, гривны по реквизитам или наличные в кассе.",
+          en: "USDT to the address from the request, hryvnias by bank details or cash at an office.",
+        },
+      },
+      {
+        number: "04",
+        title: {uk: "Зарахування", ru: "Зачисление", en: "Crediting"},
+        text: {
+          uk: "EUR або USD надходять на Wise зазвичай за 2–4 години.",
+          ru: "EUR или USD поступают на Wise обычно за 2–4 часа.",
+          en: "EUR or USD usually arrive in Wise within 2–4 hours.",
         },
       },
     ],

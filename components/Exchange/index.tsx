@@ -105,7 +105,7 @@ export function ExchangeDirections() {
     const locale = useLocale();
     const t = useTranslations("ExchangeDirections");
 
-    const directionsList = Object.values(exchangeDirections);
+    const directionsList = Object.values(exchangeDirections).filter((item) => item.showInDirections !== false);
 
     return (
         <div
