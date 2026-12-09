@@ -25,7 +25,7 @@ export interface Location {
   category: "Україна" | "Країни ЄС" | "США" | "Азія";
   iconPlaceholderColor: string;
   iconPath?: string;
-  /** Код города Obmify/BestChange: KIEV, ODESSA. */
+  /** Код города из справочника BestChange: KIEV, ODS (https://www.bestchange.ru/wiki/rates.html). */
   exchangeCode?: string;
   /** Названия для /ru и /en; city и country остаются украинскими (их хранит заявка). См. lib/rates/location-names.ts. */
   cityRu?: string;
@@ -53,12 +53,12 @@ export const currencies: Currency[] = [
 
 export const locations: Location[] = [
   { id: "ua1", country: "Україна", city: "Київ", exchangeCode: "KIEV", category: "Україна", iconPlaceholderColor: "bg-yellow-300", iconPath: "/rates/flag-ukraine.png" },
-  { id: "ua2", country: "Україна", city: "Одеса", exchangeCode: "ODESSA", category: "Україна", iconPlaceholderColor: "bg-yellow-300", iconPath: "/rates/flag-ukraine.png"},
-  { id: "ua3", country: "Україна", city: "Харків", exchangeCode: "KHARKOV", category: "Україна", iconPlaceholderColor: "bg-yellow-300", iconPath: "/rates/flag-ukraine.png" },
+  { id: "ua2", country: "Україна", city: "Одеса", exchangeCode: "ODS", category: "Україна", iconPlaceholderColor: "bg-yellow-300", iconPath: "/rates/flag-ukraine.png"},
+  { id: "ua3", country: "Україна", city: "Харків", exchangeCode: "HRK", category: "Україна", iconPlaceholderColor: "bg-yellow-300", iconPath: "/rates/flag-ukraine.png" },
   { id: "ua4", country: "Україна", city: "Львів", exchangeCode: "LVOV", category: "Україна", iconPlaceholderColor: "bg-yellow-300", iconPath: "/rates/flag-ukraine.png" },
-  { id: "ua5", country: "Україна", city: "Дніпро", exchangeCode: "DNEPR", category: "Україна", iconPlaceholderColor: "bg-yellow-300", iconPath: "/rates/flag-ukraine.png" },
-  { id: "eu1", country: "Польща", city: "Варшава", exchangeCode: "WARSAW", category: "Країни ЄС", iconPlaceholderColor: "bg-red-400", iconPath: "/rates/flag-poland.png" },
-  { id: "eu2", country: "Німеччина", city: "Берлін", exchangeCode: "BERLIN", category: "Країни ЄС", iconPlaceholderColor: "bg-black", iconPath: "/rates/flag-germany.png" },
-  { id: "us1", country: "США", city: "Нью-Йорк", exchangeCode: "NEWYORK", category: "США", iconPlaceholderColor: "bg-red-600", iconPath: "/rates/flag-united-states.png" },
+  { id: "ua5", country: "Україна", city: "Дніпро", exchangeCode: "DNPR", category: "Україна", iconPlaceholderColor: "bg-yellow-300", iconPath: "/rates/flag-ukraine.png" },
+  { id: "eu1", country: "Польща", city: "Варшава", exchangeCode: "WARS", category: "Країни ЄС", iconPlaceholderColor: "bg-red-400", iconPath: "/rates/flag-poland.png" },
+  { id: "eu2", country: "Німеччина", city: "Берлін", exchangeCode: "BER", category: "Країни ЄС", iconPlaceholderColor: "bg-black", iconPath: "/rates/flag-germany.png" },
+  { id: "us1", country: "США", city: "Нью-Йорк", exchangeCode: "NYC", category: "США", iconPlaceholderColor: "bg-red-600", iconPath: "/rates/flag-united-states.png" },
   { id: "asia1", country: "ОАЕ", city: "Дубай", exchangeCode: "DUBAI", category: "Азія", iconPlaceholderColor: "bg-green-700", iconPath: "/rates/flag-united-arab.png" },
 ];

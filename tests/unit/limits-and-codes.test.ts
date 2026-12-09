@@ -19,7 +19,7 @@ const currencies = [
 ];
 const locations = [
   { id: "kyiv", city: "Київ", exchangeCode: "KIEV" },
-  { id: "odesa", city: "Одеса", exchangeCode: "ODESSA" },
+  { id: "odesa", city: "Одеса", exchangeCode: "ODS" },
 ];
 
 test("pair limits: give-side min/max in give currency", () => {
@@ -99,7 +99,7 @@ test("calculator preset from Obmify link", () => {
 
 test("calculator preset: explicit city param, comma amount, junk ignored", () => {
   assert.deepEqual(
-    resolveCalculatorPreset({ from: "BTC", to: "CASHUSD", city: "odessa", amount: "0,5" }, currencies, locations),
+    resolveCalculatorPreset({ from: "BTC", to: "CASHUSD", city: "ods", amount: "0,5" }, currencies, locations),
     { giveTicker: "BTC", getTicker: "USD", locationId: "odesa", amount: "0.5" },
   );
   assert.deepEqual(
