@@ -13,7 +13,7 @@ export const calculatorCitySchema = z.object({
   name: z.string().trim().min(2, "Укажите название по-украински").max(60, "Название не длиннее 60 символов"),
   nameRu: optionalName,
   nameEn: optionalName,
-  /** Код Obmify/BestChange (KIEV, ODESSA). Без кода наличные в этом городе не попадают в фид. */
+  /** Код города из справочника BestChange (KIEV, VINN), https://www.bestchange.ru/wiki/rates.html. Без кода наличные в этом городе не попадают в фид. */
   exchangeCode: z
     .string()
     .trim()

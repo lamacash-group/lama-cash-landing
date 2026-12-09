@@ -125,9 +125,17 @@ export function CityManagement({ countries, cities }: { countries: CountryOption
         <CardHeader className="pb-3">
           <CardTitle className="text-base text-white">{editingId ? "Изменить город" : "Добавить город"}</CardTitle>
           <p className="text-xs text-neutral-400">
-            Код Obmify пишется латиницей, как в справочнике городов Obmify/BestChange (KIEV, ODESSA). Порядок: чем меньше
-            число, тем выше город в списке; при одинаковом порядке города идут по алфавиту. Страну у существующего города
-            поменять нельзя.
+            Код Obmify берётся из{" "}
+            <a
+              href="https://www.bestchange.ru/wiki/rates.html"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#41B4F2] hover:underline"
+            >
+              справочника городов BestChange
+            </a>{" "}
+            (KIEV, VINN, HRK). Порядок: чем меньше число, тем выше город в списке; при одинаковом порядке города идут по
+            алфавиту. Страну у существующего города поменять нельзя.
           </p>
         </CardHeader>
         <CardContent>
