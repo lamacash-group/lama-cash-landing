@@ -37,6 +37,7 @@
 | `app/(dashboard)/admin/(protected)/cities/page.tsx` | Города калькулятора (`/admin/cities`): все города с числом правил комиссий, порядок как в калькуляторе (`compareCities`). Рендерит `CityManagement`. | `MANAGER`, `FOUNDER` |
 | `app/(dashboard)/admin/(protected)/settings/page.tsx` | Раздел настроек CRM (`/admin/settings`). Защищён через `requirePageFounder()`. Загружает текущий порог риска `risk_threshold_percent`. Рендерит `SettingsForm`. | Только `FOUNDER` |
 | `app/(dashboard)/admin/(protected)/team/page.tsx` | Раздел управления сотрудниками (`/admin/team`). Защищён через `requirePageFounder()`. Загружает список сотрудников из БД. Рендерит `TeamManagement`. | Только `FOUNDER` |
+| `app/(dashboard)/admin/(protected)/help/**` | Помощь для менеджеров (`/admin/help`, `/admin/help/[slug]`): статьи со скриншотами, см. §2.13. Статьи с `founderOnly` менеджеру отдают 404. | `MANAGER`, `FOUNDER` |
 
 ---
 
@@ -44,7 +45,7 @@
 
 | Файл | Зона ответственности |
 |---|---|
-| `components/admin/admin-navbar.tsx` | Верхняя навигационная панель CRM: бренд Lama Cash, ссылки на «Заявки», «Комиссии» и «Города», ссылки на «Настройки» и «Команда» (только для `FOUNDER`), бейдж текущей роли и кнопка выхода. Выход вызывает серверный `adminLogoutAction` с переходом на `/admin/login`. |
+| `components/admin/admin-navbar.tsx` | Верхняя панель CRM: «Заявки» и «Платежи» (счётчик к разбору) прямыми ссылками, выпадающие «Справочники» (комиссии и валюты, реквизиты, города) и «Управление» (только `FOUNDER`: партнёры, выплаты со счётчиком, адреса, команда, настройки), подсветка текущего раздела. Справа «Помощь» и меню профиля (email, роль, «Выйти» через `adminLogoutAction`). Уже `lg` все разделы в одном меню-гамбургере. Новый раздел добавляется в `primary` или в группу `groups`. |
 | `components/admin/request-table.tsx` | Таблица заявок на главной: номер заявки `#number`, поиск (номер, Telegram, email, телефон, кошелёк, адрес депозита, TXID), фильтр по всем статусам (`REQUEST_STATUS_LABELS` из `lib/partners/labels.ts`), переключатель «Только требуют внимания», цветовой индикатор риска, цветной бейдж статуса, ссылка в карточку. |
 | `components/admin/request-detail-form.tsx` | Карточка заявки: статус и срок фиксации курса, ссылка на страницу заявки клиента `/order/<token>`; блок «Оплата и реквизиты» (категории направления, адрес депозита, «клиент оплатил» и TXID, подтверждение оплаты, реквизиты получателя полностью, memo); контакты, комиссия, AML-статус клиента, партнёр; форма кошелька/заметок и AML-проверка. Кнопки: «Взять в работу» (только назначает ответственного), «Оплата получена» (`confirmPayment`, из NEW/AWAITING_PAYMENT/PAYMENT_CHECK/EXPIRED), «Выплачено, завершить» (из IN_PROGRESS, блок при высоком риске без override), «Отклонить» (из любого незакрытого), «Разрешить высокий риск» (FOUNDER). |
 | `components/admin/request-detail-modal.tsx` | Сохранена для обратной совместимости старых импортов; перенаправляет в отдельный роут `/admin/requests/[id]`. |
@@ -250,6 +251,21 @@
 - Платёж засчитывается вовремя, если транзакцию впервые увидели (`firstSeenAt`) до `expiresAt`. Поздние, недоплаты, переплаты, `inspection` и неизвестные адреса система не двигает: они попадают в `/admin/payments`.
 - Mock-адреса (`WESTWALLET_MOCK`) в live не выдаются. Ключ сайта WestWallet без права вывода.
 
+### 2.13. Помощь для менеджеров (`/admin/help`)
+
+Документация для сотрудников внутри CRM: 15 статей по разделам админки со скриншотами. Ссылка на неё — иконка «?» в навбаре.
+
+| Файл | Зона ответственности |
+|---|---|
+| `components/admin/help/meta.ts` | Оглавление: `HELP_GROUPS`, `HELP_ARTICLES` (slug, заголовок, описание, группа, иконка, `founderOnly`). Без серверных импортов: его читает и клиентское меню. |
+| `components/admin/help/articles/*.tsx` + `articles/index.tsx` | Тексты статей (TSX), связка slug → компонент `HELP_CONTENT`. |
+| `components/admin/help/ui.tsx` | Блоки статей: `ArticleBody` (оформление p/ul/h2/table), `Shot`, `Note`, `Ui` (название кнопки), `Status` (бейдж статуса в цветах CRM), `Steps`, `Table`, `HelpLink`. |
+| `components/admin/help/shots.ts` + `screenshots/*.png` | Скриншоты статическим импортом (адрес с хэшем, `placeholder="blur"`). |
+| `components/admin/help/help-sidebar.tsx` | Клиентское меню разделов с подсветкой текущей статьи. |
+| `scripts/admin-help-screenshots.ts` | `npm run docs:screenshots [-- имя ...]`: Chrome/Edge через `playwright-core` логинится учредителем (`ADMIN_HELP_EMAIL/PASSWORD` или `SEED_FOUNDER_*`), снимает 24 кадра и заменяет email на нейтральные. Нужен запущенный `npm run dev` и тестовая база. Заявки для кадров подбираются по статусу (`REQUEST_PICKS`). |
+
+Новая статья: файл в `articles/`, строка в `HELP_ARTICLES` и `HELP_CONTENT`. Новый кадр: шаг в `SHOTS` скрипта и импорт в `shots.ts`.
+
 ## 3. Шпаргалка для ИИ: как вносить изменения
 
 1. **Если нужно добавить новый Server Action для админки:**
@@ -266,6 +282,9 @@
    - Обязательно добавляй `export const dynamic = "force-dynamic";`.
    - Проверяй доступ через `await requirePageStaff()` (или `requirePageFounder()`), чтобы неавторизованные пользователи сразу получали чистый редирект, а не необработанный `Error`.
    - Добавляй ссылку в навигацию `components/admin/admin-navbar.tsx`.
+   - Опиши раздел в помощи (§2.13): статья в `components/admin/help/articles/` и кадр через `npm run docs:screenshots`.
+
+4. **Если меняется поведение или тексты кнопок в админке:** поправь соответствующую статью помощи (§2.13) и пересними затронутые кадры `npm run docs:screenshots -- <имя кадра>`.
 
 3. **Если нужно изменить логику расчёта сумм или комиссий:**
    - Меняй чистую функцию в `lib/rates/fee-calculator.ts`.

@@ -20,6 +20,7 @@ npm run prisma:generate  # после изменения prisma/schema.prisma
 npm run prisma:migrate   # prisma migrate dev (Neon: DATABASE_URL pooled + DIRECT_URL)
 npm run prisma:seed      # идемпотентный сид, читает .env.local
 npm run westwallet:check # живой API WestWallet dev-ключом (без БД), см. scripts/westwallet-check.ts
+npm run docs:screenshots # переснять скриншоты помощи /admin/help (нужен npm run dev), см. docs/ADMIN_CRM_FILES.md §2.13
 ```
 
 Один тест: `node --import tsx --test tests/unit/fee-calculator.test.ts`.

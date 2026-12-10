@@ -12,7 +12,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "prisma db seed",
-    "westwallet:check": "tsx --env-file=.env.local scripts/westwallet-check.ts"
+    "westwallet:check": "tsx --env-file=.env.local scripts/westwallet-check.ts",
+    "docs:screenshots": "tsx --env-file=.env.local scripts/admin-help-screenshots.ts"
   },
   "dependencies": {
     "@microsoft/clarity": "^1.0.2",
@@ -62,6 +63,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.9",
+    "playwright-core": "^1.65.2",
     "tailwindcss": "^4",
     "tsx": "^4.20.6",
     "typescript": "^5"

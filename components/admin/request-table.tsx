@@ -10,6 +10,10 @@ import { REQUEST_STATUS_CLASSES, REQUEST_STATUS_LABELS } from "@/lib/partners/la
 
 type RequestRow = Awaited<ReturnType<typeof getRequests>>[number];
 
+// Одна сетка на шапку и все строки: каждая строка — отдельный grid, поэтому ширины задаются явно
+// (minmax(0, …) и фиксированная последняя колонка), иначе длинная сумма или значок ⚠ сдвигают колонки.
+const ROW_GRID = "grid min-w-[850px] grid-cols-[minmax(0,1.5fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1fr)_3rem] gap-3";
+
 
 export function RequestTable({ initialRequests }: { initialRequests: RequestRow[] }) {
   const [search, setSearch] = useState("");
@@ -40,21 +44,22 @@ export function RequestTable({ initialRequests }: { initialRequests: RequestRow[
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-neutral-800">
-        <div className="grid min-w-[850px] grid-cols-[1.5fr_1.4fr_1.2fr_1fr_1fr_1fr_auto] gap-3 border-b border-neutral-800 bg-neutral-950/70 p-4 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <div className={`${ROW_GRID} border-b border-neutral-800 bg-neutral-950/70 p-4 text-xs font-semibold uppercase tracking-wide text-neutral-500`}>
           <div>ID / контакт</div><div>Обмен</div><div>Создана</div><div>Риск</div><div>Статус</div><div>Ответственный</div><div />
         </div>
         {requests.length === 0 && <p className="p-8 text-center text-sm text-neutral-500">Заявки не найдены.</p>}
         {requests.map((request) => {
           const riskClass = request.riskColor === "red" ? "text-red-300 bg-red-500/10 border-red-500/30" : request.riskColor === "yellow" ? "text-amber-300 bg-amber-500/10 border-amber-500/30" : "text-emerald-300 bg-emerald-500/10 border-emerald-500/30";
-          return <div key={request.id} className="grid min-w-[850px] grid-cols-[1.5fr_1.4fr_1.2fr_1fr_1fr_1fr_auto] items-center gap-3 border-b border-neutral-800 p-4 text-sm text-neutral-200 last:border-0 hover:bg-white/[0.03]">
-            <div className="min-w-0"><Link href={`/admin/requests/${request.id}`} className="font-medium text-white hover:text-cyan-300">#{request.number}</Link><div className="truncate text-xs text-neutral-500">{request.telegramUsername}{request.email ? ` · ${request.email}` : ""}</div></div>
-            <div className="font-medium">{request.giveAmount} {request.giveCurrency} <span className="text-neutral-600">→</span> {request.getAmount} {request.getCurrency}</div>
+          // Вся строка — ссылка на карточку (средняя кнопка / Ctrl+клик открывают в новой вкладке).
+          return <Link key={request.id} href={`/admin/requests/${request.id}`} className={`group ${ROW_GRID} items-center border-b border-neutral-800 p-4 text-sm text-neutral-200 last:border-0 hover:bg-white/[0.03] focus-visible:bg-white/[0.05] focus-visible:outline-none`}>
+            <div className="min-w-0"><span className="font-medium text-white group-hover:text-cyan-300">#{request.number}</span><div className="truncate text-xs text-neutral-500">{request.telegramUsername}{request.email ? ` · ${request.email}` : ""}</div></div>
+            <div className="min-w-0 font-medium break-words">{request.giveAmount} {request.giveCurrency} <span className="text-neutral-600">→</span> {request.getAmount} {request.getCurrency}</div>
             <div className="text-xs text-neutral-400">{new Intl.DateTimeFormat("uk-UA", { dateStyle: "short", timeStyle: "short" }).format(new Date(request.createdAt))}</div>
-            <div><span className={`inline-flex rounded-full border px-2 py-1 text-xs font-semibold ${riskClass}`}>{request.amlRiskPercent == null ? "Не проверен" : `${request.amlRiskPercent}%`}</span></div>
+            <div><span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-xs font-semibold ${riskClass}`}>{request.amlRiskPercent == null ? "Не проверен" : `${request.amlRiskPercent}%`}</span></div>
             <div><Badge variant="outline" className={REQUEST_STATUS_CLASSES[request.status] ?? "border-neutral-700 text-neutral-300"}>{REQUEST_STATUS_LABELS[request.status] ?? request.status}</Badge></div>
             <div className="truncate text-xs text-neutral-400">{request.assignedTo?.name ?? "Не назначен"}</div>
-            <div className="flex items-center gap-2">{request.requiresAttention && <span title={(request.attentionReasons as string[]).join(", ")}><AlertTriangle className="h-4 w-4 text-amber-300" /></span>}<Link href={`/admin/requests/${request.id}`} className="text-neutral-400 hover:text-white"><ArrowRight className="h-4 w-4" /></Link></div>
-          </div>;
+            <div className="flex items-center justify-end gap-2">{request.requiresAttention && <span title={(request.attentionReasons as string[]).join(", ")}><AlertTriangle className="h-4 w-4 text-amber-300" /></span>}<ArrowRight className="h-4 w-4 text-neutral-400 group-hover:text-white" /></div>
+          </Link>;
         })}
       </div>
     </div>
